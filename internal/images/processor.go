@@ -50,7 +50,7 @@ func (s *Store) Execute(ctx context.Context, job jobs.Job) (json.RawMessage, err
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	output, stage, err := s.stage()
+	output, stage, err := s.stageOutput(payload.InputID, *job.AttemptID)
 	if err != nil {
 		return nil, err
 	}

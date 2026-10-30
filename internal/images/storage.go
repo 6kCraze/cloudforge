@@ -1,16 +1,15 @@
 package images
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"image"
 	_ "image/jpeg"
 	_ "image/png"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync"
 
 	"github.com/google/uuid"
@@ -39,12 +38,14 @@ type Input struct {
 	Width, Height int
 	Format        string
 	Bytes         int64
+	SHA256        string
 }
 
 type Store struct {
 	root *os.Root
 	// One API upload is decoded at a time, avoiding concurrent 8 MP allocations.
-	uploadMu sync.Mutex
+	uploadMu  sync.Mutex
+	admission func(context.Context) (map[string]string, func(), error)
 }
 
 func Open(rootPath string) (*Store, error) {
@@ -118,83 +119,14 @@ func (s *Store) finalizeAttempt(stage, jobID, attemptID string) error {
 	return nil
 }
 
-func (s *Store) checkBudget() error {
-	var used, inputs int64
-	err := fs.WalkDir(s.root.FS(), ".", func(name string, entry fs.DirEntry, err error) error {
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil
-		} // Worker may finalize a staging file during the scan.
-		if err != nil {
-			return err
-		}
-		if entry.Type()&os.ModeSymlink != 0 {
-			return errors.New("storage may not contain symlinks")
-		}
-		if entry.IsDir() {
-			return nil
-		}
-		info, err := entry.Info()
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		used += info.Size()
-		if strings.HasPrefix(name, "inputs/") {
-			inputs++
-		}
-		return nil
-	})
-	if err != nil {
-		return err
-	}
-	// Reserve a maximum thumbnail for every input, including queued inputs.
-	if used+MaxInputBytes+(inputs+1)*MaxOutputBytes > MaxStorageBytes {
-		return ErrStorageFull
-	}
-	return nil
-}
+func (s *Store) checkBudget() error { return s.checkAdmissionBudget(nil) }
 
 func (s *Store) SaveInput(reader io.Reader) (Input, error) {
-	s.uploadMu.Lock()
-	defer s.uploadMu.Unlock()
-	if err := s.checkBudget(); err != nil {
-		return Input{}, err
-	}
-	file, stage, err := s.stage()
-	if err != nil {
-		return Input{}, err
-	}
-	defer func() { _ = file.Close(); _ = s.root.Remove(stage) }()
-	size, err := io.Copy(file, io.LimitReader(reader, MaxInputBytes+1))
-	if size > MaxInputBytes {
-		return Input{}, ErrTooLarge
-	}
-	if err != nil {
-		return Input{}, err
-	}
-	if size == 0 {
-		return Input{}, ErrInvalid
-	}
-	if err := file.Sync(); err != nil {
-		return Input{}, err
-	}
-	if _, err := file.Seek(0, io.SeekStart); err != nil {
-		return Input{}, err
-	}
-	img, format, err := decodeBounded(file)
-	if err != nil {
-		return Input{}, err
-	}
-	info := Input{ID: uuid.NewString(), Width: img.Bounds().Dx(), Height: img.Bounds().Dy(), Format: format, Bytes: size}
-	if err := file.Close(); err != nil {
-		return Input{}, err
-	}
-	if err := s.finalize(stage, "inputs", info.ID, "image"); err != nil {
-		return Input{}, err
-	}
-	return info, nil
+	return s.SaveInputContext(context.Background(), reader)
+}
+
+func (s *Store) SaveInputContext(ctx context.Context, reader io.Reader) (Input, error) {
+	return s.saveInput(ctx, reader, uuid.NewString(), false, "")
 }
 
 func decodeBounded(file *os.File) (image.Image, string, error) {

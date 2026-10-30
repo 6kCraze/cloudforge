@@ -63,7 +63,7 @@ func (a *API) createBatch(w http.ResponseWriter, r *http.Request) {
 		}
 		// SaveInput streams, validates and finalizes one image at a time. Only
 		// small metadata is retained in memory while the next part is decoded.
-		input, err := a.images.SaveInput(part)
+		input, err := a.images.SaveInputContext(r.Context(), part)
 		if err != nil {
 			a.writeUploadError(w, err)
 			return

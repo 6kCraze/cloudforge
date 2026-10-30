@@ -31,6 +31,13 @@ func NewWithImages(service ImageJobService, db ReadinessChecker, logger *slog.Lo
 	if batches, ok := service.(jobs.BatchStore); ok {
 		api.batches = batches
 	}
+	if provider, ok := service.(interface {
+		ProcessingStore() jobs.ProcessingBatchStore
+		ImageAdmission() func(context.Context) (map[string]string, func(), error)
+	}); ok {
+		api.processing = provider.ProcessingStore()
+		storage.SetAdmission(provider.ImageAdmission())
+	}
 	return api
 }
 
@@ -41,7 +48,7 @@ func (a *API) uploadImage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, images.MaxInputBytes)
-	input, err := a.images.SaveInput(r.Body)
+	input, err := a.images.SaveInputContext(r.Context(), r.Body)
 	if err != nil {
 		a.writeUploadError(w, err)
 		return

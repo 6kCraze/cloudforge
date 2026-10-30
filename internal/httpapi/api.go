@@ -23,12 +23,13 @@ type ReadinessChecker interface {
 }
 
 type API struct {
-	jobs      JobService
-	db        ReadinessChecker
-	logger    *slog.Logger
-	images    *images.Store
-	imageJobs ThumbnailCreator
-	batches   jobs.BatchStore
+	jobs       JobService
+	db         ReadinessChecker
+	logger     *slog.Logger
+	images     *images.Store
+	imageJobs  ThumbnailCreator
+	batches    jobs.BatchStore
+	processing jobs.ProcessingBatchStore
 }
 
 func New(jobService JobService, db ReadinessChecker, logger *slog.Logger) *API {
@@ -49,6 +50,13 @@ func (a *API) Handler() http.Handler {
 		if a.batches != nil {
 			mux.HandleFunc("POST /v1/batches", a.createBatch)
 			mux.HandleFunc("GET /v1/batches/{id}", a.getBatch)
+		}
+		if a.processing != nil {
+			mux.HandleFunc("POST /v1/processing-batches", a.createProcessingBatch)
+			mux.HandleFunc("PUT /v1/processing-batches/{batch_id}/items/{item_id}/content", a.uploadProcessingItem)
+			mux.HandleFunc("POST /v1/processing-batches/{batch_id}/seal", a.sealProcessingBatch)
+			mux.HandleFunc("GET /v1/processing-batches/{batch_id}", a.getProcessingBatch)
+			mux.HandleFunc("GET /v1/processing-batches/{batch_id}/items", a.listProcessingItems)
 		}
 	}
 	return mux
