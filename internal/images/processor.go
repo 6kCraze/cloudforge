@@ -18,6 +18,9 @@ func (s *Store) Execute(ctx context.Context, job jobs.Job) (json.RawMessage, err
 	if job.Type == jobs.TypeSyntheticSHA256 {
 		return jobs.Execute(ctx, job)
 	}
+	if job.Type == jobs.TypeImageResize || job.Type == jobs.TypeImageConvert {
+		return s.executeImageOperation(ctx, job)
+	}
 	if job.Type != jobs.TypeImageThumbnail {
 		return nil, fmt.Errorf("%w: unsupported job type %q", jobs.ErrPermanentJob, job.Type)
 	}
@@ -94,7 +97,7 @@ type limitedWriter struct {
 
 func (w *limitedWriter) Write(p []byte) (int, error) {
 	if int64(len(p)) > w.remaining {
-		return 0, fmt.Errorf("thumbnail exceeds output limit")
+		return 0, ErrOutputTooLarge
 	}
 	n, err := w.writer.Write(p)
 	w.remaining -= int64(n)

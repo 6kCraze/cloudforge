@@ -162,7 +162,7 @@ func (a *API) uploadProcessingItem(w http.ResponseWriter, r *http.Request) {
 		digest = *item.SHA256
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, images.MaxInputBytes)
-	input, err := a.images.SaveStableInput(r.Context(), r.Body, item.InputID, digest)
+	input, err := a.images.SaveProcessingInput(r.Context(), r.Body, item.InputID, digest, item.Operation)
 	if err != nil {
 		if errors.Is(err, images.ErrInputConflict) {
 			a.processingError(w, err)

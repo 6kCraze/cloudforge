@@ -4,11 +4,11 @@
 
 ## One upload, end to end
 
-1. The browser uploads one to four JPEG/PNG files to the Go API. The API validates bounded image inputs and finalizes their local input files, then commits the batch, jobs and matching outbox rows in one PostgreSQL transaction. File I/O and database commit are not a distributed transaction.
+1. The Studio creates one immutable manifest (up to 25 images), then uploads each image separately. The API validates and finalizes each input before committing item acceptance, the job, and its outbox row in one PostgreSQL transaction. This allows resumption and safe retries after an uncertain response. File I/O and database commit are not a distributed transaction. The legacy four-image flow still commits a small batch in one request.
 2. One dispatcher reads ordered batches of up to 16 unpublished events. It publishes sequentially to durable exchange `cloudforge.jobs`, routing key `job.ready`, and queue `cloudforge.jobs.v1`. Persistent delivery, publisher confirms and mandatory returns detect broker acceptance and routing errors. Only confirmed, routed events receive `published_at`. Network calls occur outside database transactions.
 3. Go workers compete on that queue with manual ACK and prefetch one. A conditional PostgreSQL claim changes only `queued` to `running`, increments the attempt count, creates a fresh attempt UUID and grants a lease. Duplicate notifications cannot simultaneously claim the same job. Legacy claim-next and recovery scans retain `FOR UPDATE SKIP LOCKED`.
 4. The owner renews its lease while executing. Terminal writes require the job, worker, attempt UUID, running state and an unexpired lease. A durable terminal or retry decision precedes ACK; temporary persistence errors requeue the delivery. An already running or terminal job can be ACKed without re-execution because recovery is database-driven.
-5. The image processor creates an exclusive candidate at `outputs/<job_id>/<attempt_id>/thumbnail.png`. A fenced PostgreSQL success result references the winning candidate. Downloads through the API resolve that saved result; a stale worker cannot overwrite another attempt's file or commit its result. Older V4 output references remain readable.
+5. For thumbnails, the image processor creates an exclusive candidate at `outputs/<job_id>/<attempt_id>/thumbnail.png`. A fenced PostgreSQL success result references the winning candidate. Downloads through the API resolve that saved result; a stale worker cannot overwrite another attempt's file or commit its result. Older V4 output references remain readable.
 
 PostgreSQL is authoritative for jobs, attempts, retry decisions and output references. RabbitMQ represents delivery: Ready/Unacked are broker counters, not application job states. There is no retry queue or DLQ. Application failure history belongs in PostgreSQL.
 
@@ -65,4 +65,4 @@ This is a single-machine development deployment: PostgreSQL and RabbitMQ run in 
 
 Malformed outbox events remain unpublished and logged. Later valid events within the same 16-row batch progress, but a full oldest batch of malformed events can still starve later rows. Operational quarantine, pagination or a failure policy would require a separate design change. One dispatcher is the supported configuration.
 
-See [V5 ownership](v5-safe-ownership.md), [recovery and fault evidence](v5-recovery.md), [isolated testing](integration-testing.md), and [CI scope](ci.md) for implementation detail and proof. Redis, cloud packaging, cancellation and additional image operations remain optional backlog, not release prerequisites.
+See [V5 ownership](v5-safe-ownership.md), [recovery and fault evidence](v5-recovery.md), [isolated testing](integration-testing.md), and [CI scope](ci.md) for implementation detail and proof. Redis, cloud packaging, cancellation and additional codecs remain optional backlog, not release prerequisites.

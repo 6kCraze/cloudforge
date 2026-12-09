@@ -160,6 +160,9 @@ func permanentFailure(err error) bool {
 }
 
 func permanentCode(err error) string {
+	if errors.Is(err, images.ErrOutputTooLarge) {
+		return "output_too_large"
+	}
 	if errors.Is(err, jobs.ErrPermanentJob) {
 		return "invalid_job"
 	}

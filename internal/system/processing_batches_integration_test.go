@@ -70,7 +70,7 @@ func newProcessingFixture(t *testing.T) *processingFixture {
 	var active, unpublished, version int
 	err = pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM cloudforge.jobs WHERE status IN ('queued','running','retry_wait')),
         (SELECT count(*) FROM cloudforge.outbox_events WHERE published_at IS NULL),(SELECT max(version_id) FROM public.goose_db_version WHERE is_applied)`).Scan(&active, &unpublished, &version)
-	if err != nil || active != 0 || unpublished != 0 || version != 8 {
+	if err != nil || active != 0 || unpublished != 0 || version < 8 {
 		t.Fatalf("test namespace not idle/migrated: active=%d unpublished=%d version=%d err=%v", active, unpublished, version, err)
 	}
 	conn, err := amqp.Dial(cfg.RabbitMQURL)

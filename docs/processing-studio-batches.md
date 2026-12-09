@@ -1,12 +1,10 @@
-# Processing Studio: durable logical batches (Checkpoint 2A)
+# Processing Studio: resumable batches
 
-This is an additive backend foundation, not a released Processing Studio UI. It supports one immutable thumbnail manifest containing 1–25 items. The original four-image browser/API workflow remains available. No resize, format conversion, hospitality workflow or performance claim is introduced.
-
-Implementation is on local branch `feature/processing-studio-batches`, based on benchmark checkpoint `514e8aae8c46fa2f3b5f15ff2ce83c1dedb93b56`. That checkpoint preserves all benchmark tooling and reports; it was not pushed. `main` and the original `v0.6.0` tag remain unchanged.
+The current Studio uses this additive API. A batch can contain 1-25 JPEG or PNG images and one immutable operation with options. The legacy four-image thumbnail endpoints remain available. See [image operations](processing-studio-image-operations.md) and the [demo walkthrough](studio-demo.md).
 
 ## Lifecycle and sources of truth
 
-PostgreSQL remains authoritative. A logical batch is an intake manifest, separate from execution. Each accepted item has one existing `image.thumbnail` job and one initial transactional outbox event. The existing dispatcher, publisher confirms, RabbitMQ delivery, manual ACK, claims, leases, heartbeats, bounded retries, recovery and fenced result writes remain in charge of execution.
+PostgreSQL remains authoritative. A logical batch is an intake manifest, separate from execution. Each accepted item has one job with its selected image operation and one initial transactional outbox event. The existing dispatcher, publisher confirms, RabbitMQ delivery, manual ACK, claims, leases, heartbeats, bounded retries, recovery and fenced result writes remain in charge of execution.
 
 ```text
 Manifest: create -> open -> sealed
@@ -48,11 +46,11 @@ The migration preserves `batches`, `batch_images`, `jobs`, `job_attempts` and `o
 - Valid missing/rejected/accepted transitions; rejected entries may be corrected.
 - No removal/replacement of an item while its parent manifest survives the transaction.
 - Sealing only after all entries are accepted; no unsealing or mutation after sealing.
-- An accepted entry must reference a matching thumbnail job and generation-zero ready outbox event at commit.
+- An accepted entry must reference a matching operation/job and generation-zero ready outbox event at commit. Migration 9 additionally checks new-operation options and source metadata.
 
 Parent rows are locked before item rows, consistently across acceptance, rejection and sealing. No PostgreSQL transaction spans a file transfer, image decode or RabbitMQ call. Existing `FOR UPDATE SKIP LOCKED` execution/recovery behavior is unchanged.
 
-The down migration refuses to discard nonempty processing manifests. No down migration was run. Development migration remains **7**; enabling these routes in the development runtime requires separately approved migration 8. The isolated test database was upgraded to **8** using the existing migration command. During review, the manifest-deletion and matching-intent guards were refined with test-only `CREATE OR REPLACE FUNCTION`; the final function definitions and refined behavior were validated without resetting tables or changing migration history.
+The down migration refuses to discard nonempty manifests. Back up and review migrations 8 through 10 before upgrading an existing development database. Use isolated infrastructure for tests.
 
 ## API contracts
 
@@ -73,7 +71,7 @@ Required header: one client-generated `Idempotency-Key` containing 1–128 visib
 }
 ```
 
-Only `image.thumbnail` and empty options are supported. Omitted options canonicalize to `{}`. Expected count is derived from the ordered item list. Item IDs must be distinct canonical UUIDs; names contain 1–200 characters without control characters and are display metadata only. No client filename is used as a storage path.
+For `image.thumbnail`, omitted options canonicalize to `{}` and only empty options are supported. Checkpoint 2B also supports `image.resize` and `image.convert` with their [validated option schemas](processing-studio-image-operations.md). Expected count is derived from the ordered item list. Item IDs must be distinct canonical UUIDs; names contain 1–200 characters without control characters and are display metadata only. No client filename is used as a storage path.
 
 New creation returns **201** and a summary, with `Location: /v1/processing-batches/{id}`. The same key and canonical manifest returns **200**, with the same batch ID and its current summary. A conflicting valid manifest returns **409**. Differences in item order or names are meaningful; JSON whitespace and object-key ordering are not. Keys are application-wide in this local, unauthenticated application; there is no new tenant/authentication model.
 
@@ -81,7 +79,7 @@ New creation returns **201** and a summary, with `Location: /v1/processing-batch
 
 `PUT /v1/processing-batches/{batch_id}/items/{item_id}/content`
 
-The raw body is one JPEG or PNG, not multipart. Content is sniffed and fully validated; MIME type is not trusted. Limits remain **5 MiB**, **8,000,000 pixels**, and **8192 pixels per dimension**. Thumbnail behavior remains a maximum of 320 pixels per side, preserving aspect ratio without upscaling.
+The raw body is one JPEG or PNG, not multipart. Content is sniffed and fully validated; MIME type is not trusted. Baseline limits remain **5 MiB**, **8,000,000 pixels**, and **8192 pixels per dimension**. Conversion has stricter operation-specific source bounds documented separately. Thumbnail behavior remains a maximum of 320 pixels per side, preserving aspect ratio without upscaling.
 
 First durable acceptance returns **202** with a bounded item record, including `job_id`. Replaying identical bytes returns **200** with the same association and current job state, including after sealing. Different bytes return **409**, and never overwrite the input or create another job. Exact byte identity uses server-computed SHA-256; visually identical images encoded differently are different content.
 
@@ -105,7 +103,7 @@ Returns ID, immutable operation/options, timestamps, submission/processing state
 
 Default limit is 20, permitted range 1–25. Results are ordered by immutable manifest position. `next` is an opaque, batch-scoped cursor; pass it unchanged as `after`. Omit `after` for the first page. Malformed/foreign cursors and invalid or repeated query parameters return **400**. Each query fetches at most `limit + 1` rows, never an unbounded job collection.
 
-Items expose ID, ordinal, name, intake state and optional rejection, content metadata and job fields. A succeeded job includes its existing `/v1/jobs/{job_id}/thumbnail` download URL. Server input IDs remain internal. Missing and rejected entries identify exactly what the browser still needs to upload; the browser may discard its connection and resume using only its batch ID and the paginated manifest.
+Items expose ID, ordinal, name, intake state and optional rejection, content metadata and job fields. A succeeded thumbnail includes its existing `/v1/jobs/{job_id}/thumbnail` URL; resize/conversion results use `/v1/jobs/{job_id}/output`. Server input IDs remain internal. Missing and rejected entries identify exactly what the browser still needs to upload; the browser may discard its connection and resume using only its batch ID and the paginated manifest.
 
 ## Upload consistency and transaction boundaries
 
@@ -133,7 +131,7 @@ Unknown/orphan files are not automatically deleted. A finalized orphan can there
 
 ## Storage admission
 
-The **256 MiB** application budget is unchanged. The old one-output allowance was insufficient for the existing three-attempt execution policy, so admission now reserves all three bounded **512 KiB** output candidates for each retained input/job. It also coordinates legacy and logical image admission across API instances. The original legacy request/response shape, four-image maximum, image validation and output paths are unchanged; space admission is intentionally more conservative.
+The **256 MiB** application budget is unchanged. This section describes the original 2A thumbnail allowance; 2B extends it with [operation-aware reservations](processing-studio-image-operations.md). The old one-output allowance was insufficient for the existing three-attempt execution policy, so admission now reserves all three bounded **512 KiB** output candidates for each retained input/job. It also coordinates legacy and logical image admission across API instances. The original legacy request/response shape, four-image maximum, image validation and output paths are unchanged; space admission is intentionally more conservative.
 
 The accounting is:
 
@@ -175,7 +173,7 @@ go test -p 1 -tags=integration ./internal/system -run '^TestProcessingStudio2A' 
 
 Actual results, commands, preservation snapshots and file inventory are retained in the local checkpoint evidence directory. The initial failed integration log is retained: an old thumbnail assertion required the fixture worker name `v4-worker`; the fixture mismatch was corrected without changing product behavior. Final results are recorded separately rather than overwriting that log.
 
-Final sequential results on October 29, 2026 (America/New_York):
+Historical 2A sequential results on October 29, 2026 (America/New_York):
 
 | Check | Result |
 | --- | --- |
@@ -190,33 +188,3 @@ Final sequential results on October 29, 2026 (America/New_York):
 The ordinary concurrent duplicate/quota tests did execute and pass; race-detector coverage is not claimed. Restart coverage uses new HTTP server/store/storage handles over durable PostgreSQL/filesystem state, rather than a killed external API executable.
 
 Full process-kill/power-loss injection at every filesystem boundary, cross-machine filesystems, hostile external file modifications and sustained large-image load are **not verified** here. Existing attempt-specific output and fencing unit coverage is retained; this checkpoint does not claim a new reliability release or measured performance improvement.
-
-## Next gate
-
-The API foundation is intended for a subsequent Processing Studio frontend checkpoint after review. No new dashboard is implemented. Development data and uploads must remain untouched, and development migration 8 still needs separate approval. No feature commit, push, merge or release tag is part of this checkpoint.
-
-## Checkpoint file inventory
-
-These 19 feature files are uncommitted. No reset-based test fixture was executed.
-
-| File | Purpose |
-| --- | --- |
-| `docs/processing-studio-batches.md` | Backend contracts, accounting, validation and limitations |
-| `migrations/00008_add_processing_batches.sql` | Two additive tables and invariant triggers |
-| `internal/httpapi/api.go` | Register additive routes |
-| `internal/httpapi/batches.go` | Context-aware legacy batch intake |
-| `internal/httpapi/images.go` | Wire shared admission and processing store |
-| `internal/httpapi/processing.go` | Five Processing Studio handlers |
-| `internal/images/storage.go` | Context-aware shared input storage |
-| `internal/images/admission.go` | Stable content identity, admission and reconciliation |
-| `internal/images/admission_test.go` | Storage/admission boundary tests |
-| `internal/images/processor.go` | Accountable staging filename; final paths unchanged |
-| `internal/jobs/processing_model.go` | Manifest, summary, item and cursor contracts |
-| `internal/jobs/processing_store.go` | Transactional persistence and admission lock |
-| `internal/jobs/processing_test.go` | Manifest/cursor/summary unit coverage |
-| `internal/system/processing_batches_integration_test.go` | Scoped real integration and recovery tests |
-| `internal/jobs/store_integration_test.go` | Existing CI fixture reset list: new FK tables |
-| `internal/dispatcher/dispatcher_integration_test.go` | Existing CI fixture reset lists: new FK tables |
-| `internal/worker/worker_integration_test.go` | Existing CI fixture reset lists: new FK tables |
-| `internal/system/v2_integration_test.go` | Existing CI fixture reset lists: new FK tables |
-| `internal/system/v3_multi_worker_integration_test.go` | Existing CI fixture reset lists: new FK tables |

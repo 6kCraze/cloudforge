@@ -10,7 +10,15 @@ import (
 var webFiles embed.FS
 
 func (a *API) browserApp(w http.ResponseWriter, r *http.Request) {
-	page, err := webFiles.ReadFile("web/index.html")
+	serveBrowserPage(w, "web/index.html")
+}
+
+func (a *API) processingStudio(w http.ResponseWriter, r *http.Request) {
+	serveBrowserPage(w, "web/studio.html")
+}
+
+func serveBrowserPage(w http.ResponseWriter, path string) {
+	page, err := webFiles.ReadFile(path)
 	if err != nil {
 		http.Error(w, "browser application unavailable", 500)
 		return
@@ -26,7 +34,7 @@ func browserAssets() http.Handler {
 	assets, _ := fs.Sub(webFiles, "web")
 	files := http.StripPrefix("/assets/", http.FileServer(http.FS(assets)))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/assets/app.css" && r.URL.Path != "/assets/app.js" && r.URL.Path != "/assets/icon.svg" {
+		if r.URL.Path != "/assets/app.css" && r.URL.Path != "/assets/app.js" && r.URL.Path != "/assets/icon.svg" && r.URL.Path != "/assets/studio.css" && r.URL.Path != "/assets/studio.js" {
 			http.NotFound(w, r)
 			return
 		}

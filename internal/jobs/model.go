@@ -9,6 +9,8 @@ import (
 const (
 	TypeSyntheticSHA256 = "synthetic.sha256"
 	TypeImageThumbnail  = "image.thumbnail"
+	TypeImageResize     = "image.resize"
+	TypeImageConvert    = "image.convert"
 
 	StatusQueued    = "queued"
 	StatusRunning   = "running"

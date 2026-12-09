@@ -53,25 +53,35 @@ type ProcessingBatch struct {
 	Succeeded       int             `json:"succeeded"`
 	Failed          int             `json:"failed"`
 }
+type ProcessingOutput struct {
+	Format string `json:"format"`
+	Width  int    `json:"width"`
+	Height int    `json:"height"`
+	Bytes  int64  `json:"bytes"`
+}
+
 type ProcessingItem struct {
-	ID              string     `json:"id"`
-	Position        int        `json:"position"`
-	Name            string     `json:"name"`
-	State           string     `json:"state"`
-	RejectionCode   *string    `json:"rejection_code,omitempty"`
-	InputID         string     `json:"-"`
-	SHA256          *string    `json:"content_sha256,omitempty"`
-	JobID           *string    `json:"job_id,omitempty"`
-	JobStatus       *string    `json:"job_status,omitempty"`
-	AttemptCount    *int       `json:"attempt_count,omitempty"`
-	ErrorCode       *string    `json:"error_code,omitempty"`
-	OutputURL       string     `json:"output_url,omitempty"`
-	Format          *string    `json:"format,omitempty"`
-	Bytes           *int64     `json:"bytes,omitempty"`
-	Width           *int       `json:"width,omitempty"`
-	Height          *int       `json:"height,omitempty"`
-	AcceptedAt      *time.Time `json:"accepted_at,omitempty"`
-	SubmissionState string     `json:"-"`
+	Output          *ProcessingOutput `json:"output,omitempty"`
+	ID              string            `json:"id"`
+	Position        int               `json:"position"`
+	Name            string            `json:"name"`
+	State           string            `json:"state"`
+	RejectionCode   *string           `json:"rejection_code,omitempty"`
+	InputID         string            `json:"-"`
+	SHA256          *string           `json:"content_sha256,omitempty"`
+	JobID           *string           `json:"job_id,omitempty"`
+	JobStatus       *string           `json:"job_status,omitempty"`
+	AttemptCount    *int              `json:"attempt_count,omitempty"`
+	ErrorCode       *string           `json:"error_code,omitempty"`
+	OutputURL       string            `json:"output_url,omitempty"`
+	Format          *string           `json:"format,omitempty"`
+	Bytes           *int64            `json:"bytes,omitempty"`
+	Width           *int              `json:"width,omitempty"`
+	Height          *int              `json:"height,omitempty"`
+	AcceptedAt      *time.Time        `json:"accepted_at,omitempty"`
+	SubmissionState string            `json:"-"`
+	Operation       string            `json:"-"`
+	Options         json.RawMessage   `json:"-"`
 }
 type ProcessingItemsPage struct {
 	Items []ProcessingItem `json:"items"`
@@ -97,16 +107,11 @@ func ValidateProcessingManifest(key string, m ProcessingManifest) (ProcessingMan
 			return invalid("Idempotency-Key", "key must contain visible ASCII characters")
 		}
 	}
-	if m.Operation != TypeImageThumbnail {
-		return invalid("operation", "only image.thumbnail is supported")
+	options, err := NormalizeImageOptions(m.Operation, m.Options)
+	if err != nil {
+		return m, "", err
 	}
-	if len(m.Options) > 0 {
-		var value map[string]json.RawMessage
-		if json.Unmarshal(m.Options, &value) != nil || value == nil || len(value) != 0 {
-			return invalid("options", "thumbnail currently accepts only an empty options object")
-		}
-	}
-	m.Options = json.RawMessage(`{}`)
+	m.Options = options
 	if len(m.Items) < 1 || len(m.Items) > MaxProcessingItems {
 		return invalid("items", "provide between one and 25 manifest items")
 	}

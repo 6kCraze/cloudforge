@@ -5,9 +5,11 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"image"
 	"io"
 	"io/fs"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/6kCraze/cloudforge/internal/jobs"
@@ -26,7 +28,14 @@ func (s *Store) SetAdmission(acquire func(context.Context) (map[string]string, f
 // Inputs reserve all three bounded output candidates for their real job(s).
 // Known output/staging bytes consume that allowance; they are not added twice.
 // Unknown, orphan staging and unrelated files are charged at their full size.
-func (s *Store) checkAdmissionBudget(jobInputs map[string]string) error {
+func (s *Store) checkAdmissionBudget(jobInputs map[string]string, prospective ...int64) error {
+	limit := MaxOutputBytes
+	if len(prospective) > 0 {
+		limit = prospective[0]
+	}
+	if limit != MaxOutputBytes && limit != jobs.MaxProcessedOutputBytes {
+		return ErrStorageFull
+	}
 	type entry struct {
 		name string
 		size int64
@@ -68,21 +77,21 @@ func (s *Store) checkAdmissionBudget(jobInputs map[string]string) error {
 	}
 	var used int64
 	outputBytes := map[string]int64{}
-	jobCounts := map[string]int64{}
+	jobAllowances := map[string]int64{}
 	for jobID, input := range jobInputs {
 		if validID(jobID) && inputs[input] {
-			jobCounts[input]++
+			jobAllowances[input] += int64(jobs.MaxAttempts) * catalogLimit(jobInputs, "job-limit:"+jobID, MaxOutputBytes)
 		}
 	}
 	for _, file := range files {
 		p := strings.Split(file.name, "/")
 		input := ""
-		if len(p) == 4 && p[0] == "outputs" && validID(p[1]) && validID(p[2]) && p[3] == "thumbnail.png" && file.size <= MaxOutputBytes {
+		if len(p) == 4 && p[0] == "outputs" && validID(p[1]) && validID(p[2]) && validOutputName(p[3]) && file.size <= catalogLimit(jobInputs, "attempt-limit:"+p[1]+"/"+p[2], MaxOutputBytes) {
 			input = jobInputs["attempt:"+p[1]+"/"+p[2]]
 		}
 		if len(p) == 2 && p[0] == "staging" && strings.HasPrefix(p[1], "output-") && strings.HasSuffix(p[1], ".tmp") {
 			ids := strings.TrimSuffix(strings.TrimPrefix(p[1], "output-"), ".tmp")
-			if len(ids) == 73 && ids[36] == '-' && validID(ids[:36]) && validID(ids[37:]) && file.size <= MaxOutputBytes {
+			if len(ids) == 73 && ids[36] == '-' && validID(ids[:36]) && validID(ids[37:]) && file.size <= catalogLimit(jobInputs, "stage-limit:"+ids[:36]+"/"+ids[37:], MaxOutputBytes) {
 				input = jobInputs["stage:"+ids[:36]+"/"+ids[37:]]
 			}
 		}
@@ -93,21 +102,44 @@ func (s *Store) checkAdmissionBudget(jobInputs map[string]string) error {
 		}
 	}
 	for id := range inputs {
-		used += max(outputBytes[id], max(1, jobCounts[id])*int64(jobs.MaxAttempts)*MaxOutputBytes)
+		fallback := MaxOutputBytes
+		if s.admission != nil {
+			fallback = jobs.MaxProcessedOutputBytes
+		}
+		allowance := jobAllowances[id]
+		if _, ok := jobInputs["input-limit:"+id]; ok {
+			allowance = max(allowance, int64(jobs.MaxAttempts)*catalogLimit(jobInputs, "input-limit:"+id, fallback))
+		}
+		if allowance == 0 {
+			allowance = int64(jobs.MaxAttempts) * fallback
+		}
+		used += max(outputBytes[id], allowance)
 	}
 	// Charge the complete prospective input and its output allowance before any
 	// upload bytes are staged. This lock is shared by every API image endpoint.
-	if used+MaxInputBytes+int64(jobs.MaxAttempts)*MaxOutputBytes > MaxStorageBytes {
+	if used+MaxInputBytes+int64(jobs.MaxAttempts)*limit > MaxStorageBytes {
 		return ErrStorageFull
 	}
 	return nil
 }
 
-func (s *Store) SaveStableInput(ctx context.Context, reader io.Reader, id, acceptedDigest string) (Input, error) {
-	return s.saveInput(ctx, reader, id, true, acceptedDigest)
+func (s *Store) SaveStableInput(ctx context.Context, reader io.Reader, id, acceptedDigest string, limits ...int64) (Input, error) {
+	return s.saveInput(ctx, reader, id, true, acceptedDigest, limits...)
 }
 
-func (s *Store) saveInput(ctx context.Context, reader io.Reader, id string, reconcile bool, acceptedDigest string) (Input, error) {
+func (s *Store) saveInput(ctx context.Context, reader io.Reader, id string, reconcile bool, acceptedDigest string, limits ...int64) (Input, error) {
+	return s.saveInputOperation(ctx, reader, id, reconcile, acceptedDigest, "", limits...)
+}
+func (s *Store) SaveProcessingInput(ctx context.Context, reader io.Reader, id, digest, kind string) (Input, error) {
+	return s.saveInputOperation(ctx, reader, id, true, digest, kind, jobs.ImageOutputLimit(kind))
+}
+func decodeOperationInput(file *os.File, kind string) (image.Image, string, error) {
+	if kind == jobs.TypeImageConvert {
+		return decodeBoundedLimits(file, jobs.MaxConvertDimension, jobs.MaxConvertPixels)
+	}
+	return decodeBounded(file)
+}
+func (s *Store) saveInputOperation(ctx context.Context, reader io.Reader, id string, reconcile bool, acceptedDigest, kind string, limits ...int64) (Input, error) {
 	if !validID(id) {
 		return Input{}, ErrInputConflict
 	}
@@ -150,7 +182,7 @@ func (s *Store) saveInput(ctx context.Context, reader io.Reader, id string, reco
 			if _, err = existing.Seek(0, io.SeekStart); err != nil {
 				return Input{}, err
 			}
-			cfg, format, err := decodeBounded(existing)
+			cfg, format, err := decodeOperationInput(existing, kind)
 			if err != nil {
 				return Input{}, ErrInputConflict
 			}
@@ -166,7 +198,7 @@ func (s *Store) saveInput(ctx context.Context, reader io.Reader, id string, reco
 			return Input{}, ErrInputConflict
 		}
 	}
-	if err := s.checkAdmissionBudget(jobInputs); err != nil {
+	if err := s.checkAdmissionBudget(jobInputs, limits...); err != nil {
 		return Input{}, err
 	}
 	file, stage, err := s.stage()
@@ -191,7 +223,7 @@ func (s *Store) saveInput(ctx context.Context, reader io.Reader, id string, reco
 	if _, err = file.Seek(0, io.SeekStart); err != nil {
 		return Input{}, err
 	}
-	img, format, err := decodeBounded(file)
+	img, format, err := decodeOperationInput(file, kind)
 	if err != nil {
 		return Input{}, err
 	}
@@ -206,6 +238,18 @@ func (s *Store) saveInput(ctx context.Context, reader io.Reader, id string, reco
 		return Input{}, err
 	}
 	return info, nil
+}
+
+func catalogLimit(catalog map[string]string, key string, fallback int64) int64 {
+	value, ok := catalog[key]
+	if !ok {
+		return fallback
+	}
+	limit, err := strconv.ParseInt(value, 10, 64)
+	if err != nil || (limit != MaxOutputBytes && limit != jobs.MaxProcessedOutputBytes) {
+		return jobs.MaxProcessedOutputBytes
+	}
+	return limit
 }
 func contentDigest(reader io.Reader) (string, int64, error) {
 	hash := sha256.New()

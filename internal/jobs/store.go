@@ -245,7 +245,7 @@ func (s *Store) markTerminal(ctx context.Context, id, workerID, attemptID, outco
 		completed_at = clock_timestamp(), updated_at = clock_timestamp()
 		WHERE id = $1 AND status = 'running' AND claimed_by = $2 AND attempt_id = $3
 		AND lease_expires_at > clock_timestamp()
-		AND (type <> 'image.thumbnail' OR $4 <> 'succeeded' OR
+		AND (type NOT IN ('image.thumbnail','image.resize','image.convert') OR $4 <> 'succeeded' OR
 			($5::jsonb->>'attempt_id' = attempt_id::text AND $5::jsonb->>'output_id' = id::text))
 		RETURNING completed_at`, id, workerID, attemptID, outcome, result, code, message).Scan(&completed)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -267,7 +267,12 @@ func (s *Store) markTerminal(ctx context.Context, id, workerID, attemptID, outco
 	if tag.RowsAffected() != 1 {
 		return ErrOwnershipLost
 	}
-	return tx.Commit(ctx)
+	err = tx.Commit(ctx)
+	var ownershipError *pgconn.PgError
+	if errors.As(err, &ownershipError) && ownershipError.ConstraintName == "image_terminal_ownership" {
+		return ErrOwnershipLost
+	}
+	return err
 }
 
 const jobColumns = `

@@ -2,8 +2,10 @@ package jobs
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"sync"
 	"time"
 
@@ -94,16 +96,24 @@ func (s *Store) GetProcessingBatch(ctx context.Context, id string) (ProcessingBa
 }
 
 const processingItemColumns = `i.item_id::text,i.position,i.original_name,i.state,i.rejection_code,i.input_id::text,i.content_sha256,i.job_id::text,
-    j.status,j.attempt_count,j.error_code,i.format,i.bytes,i.width,i.height,i.accepted_at,b.submission_state`
+    j.status,j.attempt_count,j.error_code,i.format,i.bytes,i.width,i.height,i.accepted_at,b.submission_state,b.operation,b.options,j.result`
 
 func scanProcessingItem(row rowScanner) (ProcessingItem, error) {
 	var i ProcessingItem
-	err := row.Scan(&i.ID, &i.Position, &i.Name, &i.State, &i.RejectionCode, &i.InputID, &i.SHA256, &i.JobID, &i.JobStatus, &i.AttemptCount, &i.ErrorCode, &i.Format, &i.Bytes, &i.Width, &i.Height, &i.AcceptedAt, &i.SubmissionState)
+	var result json.RawMessage
+	err := row.Scan(&i.ID, &i.Position, &i.Name, &i.State, &i.RejectionCode, &i.InputID, &i.SHA256, &i.JobID, &i.JobStatus, &i.AttemptCount, &i.ErrorCode, &i.Format, &i.Bytes, &i.Width, &i.Height, &i.AcceptedAt, &i.SubmissionState, &i.Operation, &i.Options, &result)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return i, ErrNotFound
 	}
-	if i.JobStatus != nil && *i.JobStatus == StatusSucceeded {
+	if err == nil && i.JobStatus != nil && *i.JobStatus == StatusSucceeded {
+		var output ProcessingOutput
+		if json.Unmarshal(result, &output) == nil && output.Width > 0 && output.Height > 0 && output.Bytes > 0 && (output.Format == "jpeg" || output.Format == "png") {
+			i.Output = &output
+		}
 		i.OutputURL = "/v1/jobs/" + *i.JobID + "/thumbnail"
+		if i.Operation != TypeImageThumbnail {
+			i.OutputURL = "/v1/jobs/" + *i.JobID + "/output"
+		}
 	}
 	return i, err
 }
@@ -186,7 +196,14 @@ func (s *Store) AcceptProcessingItem(ctx context.Context, batchID, itemID string
 	if state == "sealed" {
 		return item, false, ErrProcessingSealed
 	}
-	job, err := insertJob(ctx, tx, TypeImageThumbnail, ThumbnailPayload{InputID: c.InputID})
+	var payload any = ThumbnailPayload{InputID: c.InputID}
+	if item.Operation != TypeImageThumbnail {
+		if _, err := NormalizeImageOptions(item.Operation, item.Options); err != nil {
+			return item, false, err
+		}
+		payload = ImagePayload{InputID: c.InputID, InputWidth: c.Width, InputHeight: c.Height, Options: json.RawMessage(item.Options)}
+	}
+	job, err := insertJob(ctx, tx, item.Operation, payload)
 	if err != nil {
 		return item, false, err
 	}
@@ -281,23 +298,27 @@ func (s *Store) AcquireImageAdmission(ctx context.Context) (map[string]string, f
 	}
 	// Only recorded attempt generations may consume an output reservation.
 	// Files bearing an unknown generation remain fully charged as orphan bytes.
-	rows, err := conn.Query(ctx, `SELECT j.id::text,coalesce(j.payload->>'input_id',''),a.attempt_id::text
-		FROM cloudforge.jobs j LEFT JOIN cloudforge.job_attempts a ON a.job_id=j.id WHERE j.type='image.thumbnail'`)
+	rows, err := conn.Query(ctx, `SELECT j.id::text,coalesce(j.payload->>'input_id',''),j.type,a.attempt_id::text
+		FROM cloudforge.jobs j LEFT JOIN cloudforge.job_attempts a ON a.job_id=j.id WHERE j.type LIKE 'image.%'`)
 	if err != nil {
 		release()
 		return nil, nil, err
 	}
 	inputs := map[string]string{}
 	for rows.Next() {
-		var jobID, inputID string
+		var jobID, inputID, kind string
 		var attemptID *string
-		if err = rows.Scan(&jobID, &inputID, &attemptID); err != nil {
+		if err = rows.Scan(&jobID, &inputID, &kind, &attemptID); err != nil {
 			break
 		}
 		inputs[jobID] = inputID
+		limit := strconv.FormatInt(ImageOutputLimit(kind), 10)
+		inputs["job-limit:"+jobID] = limit
 		if attemptID != nil {
 			inputs["attempt:"+jobID+"/"+*attemptID] = inputID
 			inputs["stage:"+inputID+"/"+*attemptID] = inputID
+			inputs["attempt-limit:"+jobID+"/"+*attemptID] = limit
+			inputs["stage-limit:"+inputID+"/"+*attemptID] = limit
 		}
 	}
 	if err == nil {
@@ -307,6 +328,36 @@ func (s *Store) AcquireImageAdmission(ctx context.Context) (map[string]string, f
 	if err != nil {
 		release()
 		return nil, nil, err
+	}
+	// A finalized-but-uncommitted Studio input already has a durable manifest
+	// operation. Retain its larger allowance even if no job exists yet. Legacy
+	// development databases at migration 7 still support the original endpoints.
+	var hasManifest bool
+	if err = conn.QueryRow(ctx, `SELECT to_regclass('cloudforge.processing_batch_items') IS NOT NULL`).Scan(&hasManifest); err != nil {
+		release()
+		return nil, nil, err
+	}
+	if hasManifest {
+		rows, err = conn.Query(ctx, `SELECT i.input_id::text,b.operation FROM cloudforge.processing_batch_items i JOIN cloudforge.processing_batches b ON b.id=i.batch_id`)
+		if err != nil {
+			release()
+			return nil, nil, err
+		}
+		for rows.Next() {
+			var inputID, kind string
+			if err = rows.Scan(&inputID, &kind); err != nil {
+				break
+			}
+			inputs["input-limit:"+inputID] = strconv.FormatInt(ImageOutputLimit(kind), 10)
+		}
+		if err == nil {
+			err = rows.Err()
+		}
+		rows.Close()
+		if err != nil {
+			release()
+			return nil, nil, err
+		}
 	}
 	return inputs, release, nil
 }
