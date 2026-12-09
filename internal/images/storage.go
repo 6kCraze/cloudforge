@@ -1,16 +1,15 @@
 package images
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"image"
 	_ "image/jpeg"
 	_ "image/png"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync"
 
 	"github.com/google/uuid"
@@ -34,17 +33,29 @@ var (
 	ErrStorageFull = errors.New("local storage admission budget is full")
 )
 
+type operationDimensionsError struct {
+	dimension int
+	pixels    int64
+}
+
+func (e *operationDimensionsError) Error() string {
+	return fmt.Sprintf("image for this operation must be at most %d pixels and %d pixels per dimension", e.pixels, e.dimension)
+}
+func (e *operationDimensionsError) Unwrap() error { return ErrDimensions }
+
 type Input struct {
 	ID            string
 	Width, Height int
 	Format        string
 	Bytes         int64
+	SHA256        string
 }
 
 type Store struct {
 	root *os.Root
 	// One API upload is decoded at a time, avoiding concurrent 8 MP allocations.
-	uploadMu sync.Mutex
+	uploadMu  sync.Mutex
+	admission func(context.Context) (map[string]string, func(), error)
 }
 
 func Open(rootPath string) (*Store, error) {
@@ -100,7 +111,14 @@ func (s *Store) finalize(stage, category, id, filename string) error {
 // An attempt reserves its own directory. Even a stale worker may finish a
 // candidate file, but it cannot replace another attempt's bytes.
 func (s *Store) finalizeAttempt(stage, jobID, attemptID string) error {
-	if !validID(jobID) || !validID(attemptID) {
+	return s.finalizeNamedAttempt(stage, jobID, attemptID, "thumbnail.png")
+}
+
+func validOutputName(name string) bool {
+	return name == "thumbnail.png" || name == "result.png" || name == "result.jpg"
+}
+func (s *Store) finalizeNamedAttempt(stage, jobID, attemptID, name string) error {
+	if !validID(jobID) || !validID(attemptID) || !validOutputName(name) {
 		return errors.New("invalid output identifier")
 	}
 	jobDir := "outputs/" + jobID
@@ -111,93 +129,34 @@ func (s *Store) finalizeAttempt(stage, jobID, attemptID string) error {
 	if err := s.root.Mkdir(attemptDir, 0700); err != nil {
 		return err
 	}
-	if err := s.root.Rename(stage, attemptDir+"/thumbnail.png"); err != nil {
+	if err := s.root.Rename(stage, attemptDir+"/"+name); err != nil {
 		_ = s.root.Remove(attemptDir)
 		return err
 	}
 	return nil
 }
 
-func (s *Store) checkBudget() error {
-	var used, inputs int64
-	err := fs.WalkDir(s.root.FS(), ".", func(name string, entry fs.DirEntry, err error) error {
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil
-		} // Worker may finalize a staging file during the scan.
-		if err != nil {
-			return err
-		}
-		if entry.Type()&os.ModeSymlink != 0 {
-			return errors.New("storage may not contain symlinks")
-		}
-		if entry.IsDir() {
-			return nil
-		}
-		info, err := entry.Info()
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		used += info.Size()
-		if strings.HasPrefix(name, "inputs/") {
-			inputs++
-		}
-		return nil
-	})
-	if err != nil {
-		return err
+func (s *Store) OpenImageOutput(jobID, attemptID, ref string) (*os.File, error) {
+	if !validID(jobID) || !validID(attemptID) || (ref != "result.png" && ref != "result.jpg") {
+		return nil, errors.New("invalid image output reference")
 	}
-	// Reserve a maximum thumbnail for every input, including queued inputs.
-	if used+MaxInputBytes+(inputs+1)*MaxOutputBytes > MaxStorageBytes {
-		return ErrStorageFull
-	}
-	return nil
+	return s.root.Open("outputs/" + jobID + "/" + attemptID + "/" + ref)
 }
 
+func (s *Store) checkBudget() error { return s.checkAdmissionBudget(nil) }
+
 func (s *Store) SaveInput(reader io.Reader) (Input, error) {
-	s.uploadMu.Lock()
-	defer s.uploadMu.Unlock()
-	if err := s.checkBudget(); err != nil {
-		return Input{}, err
-	}
-	file, stage, err := s.stage()
-	if err != nil {
-		return Input{}, err
-	}
-	defer func() { _ = file.Close(); _ = s.root.Remove(stage) }()
-	size, err := io.Copy(file, io.LimitReader(reader, MaxInputBytes+1))
-	if size > MaxInputBytes {
-		return Input{}, ErrTooLarge
-	}
-	if err != nil {
-		return Input{}, err
-	}
-	if size == 0 {
-		return Input{}, ErrInvalid
-	}
-	if err := file.Sync(); err != nil {
-		return Input{}, err
-	}
-	if _, err := file.Seek(0, io.SeekStart); err != nil {
-		return Input{}, err
-	}
-	img, format, err := decodeBounded(file)
-	if err != nil {
-		return Input{}, err
-	}
-	info := Input{ID: uuid.NewString(), Width: img.Bounds().Dx(), Height: img.Bounds().Dy(), Format: format, Bytes: size}
-	if err := file.Close(); err != nil {
-		return Input{}, err
-	}
-	if err := s.finalize(stage, "inputs", info.ID, "image"); err != nil {
-		return Input{}, err
-	}
-	return info, nil
+	return s.SaveInputContext(context.Background(), reader)
+}
+
+func (s *Store) SaveInputContext(ctx context.Context, reader io.Reader) (Input, error) {
+	return s.saveInput(ctx, reader, uuid.NewString(), false, "")
 }
 
 func decodeBounded(file *os.File) (image.Image, string, error) {
+	return decodeBoundedLimits(file, MaxDimension, MaxPixels)
+}
+func decodeBoundedLimits(file *os.File, maxDimension int, maxPixels int64) (image.Image, string, error) {
 	stat, err := file.Stat()
 	if err != nil {
 		return nil, "", err
@@ -218,7 +177,10 @@ func decodeBounded(file *os.File) (image.Image, string, error) {
 	if format != "jpeg" && format != "png" {
 		return nil, "", ErrUnsupported
 	}
-	if cfg.Width < 1 || cfg.Height < 1 || cfg.Width > MaxDimension || cfg.Height > MaxDimension || int64(cfg.Width)*int64(cfg.Height) > MaxPixels {
+	if cfg.Width < 1 || cfg.Height < 1 || cfg.Width > maxDimension || cfg.Height > maxDimension || int64(cfg.Width)*int64(cfg.Height) > maxPixels {
+		if maxDimension != MaxDimension || maxPixels != MaxPixels {
+			return nil, "", &operationDimensionsError{dimension: maxDimension, pixels: maxPixels}
+		}
 		return nil, "", ErrDimensions
 	}
 	if _, err := file.Seek(0, io.SeekStart); err != nil {

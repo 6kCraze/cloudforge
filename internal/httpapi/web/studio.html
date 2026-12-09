@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1322"><meta name="description" content="Durable, resumable batch image processing with CloudForge.">
+<title>Processing Studio | CloudForge</title><link rel="icon" href="/assets/icon.svg"><link rel="stylesheet" href="/assets/studio.css"><script defer src="/assets/studio.js"></script></head>
+<body><a class="skip" href="#main">Skip to studio</a>
+<header><a class="brand" href="/studio"><span>CF</span> CloudForge</a><nav aria-label="Main"><a href="/#architecture">System architecture</a><a href="/#workspace">Legacy workspace</a></nav></header>
+<main id="main"><section class="hero"><p class="label"><span></span> LOCAL PROCESSING STUDIO</p><h1>Image work,<br><em>built to resume.</em></h1><p>Upload a batch, choose what to do with it, and pick up where you left off if an upload gets interrupted.</p></section>
+<div class="layout">
+<section class="panel" aria-labelledby="setup-title">
+<p class="label">01 / CONFIGURE</p><h2 id="setup-title">New batch</h2>
+<form id="create"><label for="operation">Operation</label><select id="operation"><option value="image.thumbnail">Generate thumbnails</option><option value="image.resize">Resize to fit</option><option value="image.convert">Convert format</option></select>
+<div id="resize-options" hidden><div class="split"><label>Max width (px)<input id="width" type="number" min="1" max="1024" value="800" required disabled></label><label>Max height (px)<input id="height" type="number" min="1" max="1024" value="800" required disabled></label></div><label class="check"><input id="upscale" type="checkbox"> Allow upscaling</label></div>
+<div id="format-options" hidden><label for="format">Output format</label><select id="format"><option value="png">PNG</option><option value="jpeg">JPEG</option></select></div>
+<div id="jpeg-options" class="split" hidden><label>JPEG quality<input id="quality" type="number" min="1" max="100" value="85" required disabled></label><label>Background<input id="background" type="color" value="#ffffff"></label></div>
+<div id="drop"><label for="files">Drop images here or choose files</label><input id="files" type="file" multiple accept="image/png,image/jpeg,.png,.jpg,.jpeg"><small>JPEG or PNG · 25 files max · 5 MiB per file</small></div>
+<p id="selection"></p><p id="limit" class="hint"></p><button id="submit" type="submit">Create batch and upload</button></form>
+<p id="form-message" role="status"></p><div id="draft" hidden><button type="button" id="recover">Recover pending batch</button> <button type="button" class="secondary" id="forget">Forget pending batch</button></div>
+</section>
+<section class="panel" aria-labelledby="batch-title"><p class="label">02 / TRACK</p><h2 id="batch-title">Batch activity</h2>
+<p id="batch-message" role="status">Create a batch or open a previously saved batch link.</p><div id="board" hidden>
+<div class="bar-row"><strong id="operation-label"></strong><a id="permalink" href="/studio">Batch link</a><button id="refresh" class="secondary" type="button">Refresh</button></div>
+<label id="progress-text" for="progress"></label><progress id="progress" max="1" value="0"></progress>
+<p id="counts" class="hint"></p><ul id="items"></ul></div></section>
+</div><footer>PostgreSQL saves batch state. RabbitMQ delivers work to Go workers. Progress reflects server state, not simulated events.</footer></main></body></html>
