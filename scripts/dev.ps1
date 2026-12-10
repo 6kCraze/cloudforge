@@ -48,7 +48,14 @@ try {
     }
     $port = if ($config['HTTP_PORT']) { [int]$config['HTTP_PORT'] } else { 8080 }
     if ($port -lt 1 -or $port -gt 65535) { throw 'HTTP_PORT must be between 1 and 65535.' }
-    $browserURL = "http://localhost:$port"
+    $bindHost = if ($config['HTTP_BIND_HOST']) { $config['HTTP_BIND_HOST'] } else { '127.0.0.1' }
+    $probeHost = switch ($bindHost) {
+        '0.0.0.0' { '127.0.0.1' }
+        '::' { '::1' }
+        default { $bindHost }
+    }
+    $browserHost = if ($probeHost.Contains(':')) { "[$probeHost]" } else { $probeHost }
+    $browserURL = "http://${browserHost}:$port"
     switch ($Action) {
         { $_ -in @('infra', 'setup') } {
             Start-CloudInfrastructure
@@ -67,7 +74,7 @@ try {
             if (@(Get-OwnedServices).Count) { throw 'This checkout already has a running dev session. Use its terminal and .\scripts\dev.ps1 status.' }
             $probe = New-Object Net.Sockets.TcpClient
             try {
-                try { $probe.Connect('localhost', $port) } catch { }
+                try { $probe.Connect($probeHost, $port) } catch { }
                 if ($probe.Connected) { throw "Port $port is occupied. Stop the existing API or set HTTP_PORT in '$EnvFile'." }
             } finally { $probe.Dispose() }
             $null = New-Item -ItemType Directory -Path $runtimeDir -Force
