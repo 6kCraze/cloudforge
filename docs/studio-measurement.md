@@ -27,7 +27,7 @@ Every run must process all expected jobs with no retries or failures; verify eve
 
 The raw `manifest.json` records commit, source dirty state, Go/RabbitMQ versions when observable, machine CPU/RAM, worker counts and safety floors. Each run records PostgreSQL version, OS/architecture, fixture hashes, every job's persisted pre-claim wait, latency, attempt count, worker and output hash. Failed or timed-out runs keep their diagnostic output. The harness does not measure pure worker CPU time, broker queue residence, or separate process working sets. A future separate-process Studio profile would be required for those measurements.
 
-No current Studio performance number should appear in the README until a completed, reviewed comparison exists. The historical v0.6.0 figures remain labeled as such.
+The first completed [current Studio 10-image comparison](studio-10-image-comparison.md) retains all six runs, the recomputed summary and a chart. The historical v0.6.0 figures remain labeled separately.
 
 ## Separate fault measurement
 

@@ -17,7 +17,7 @@ The [README](../README.md) describes the current product; [architecture](archite
 | Processing Studio image work | Durable resumable logical batches, resizing and format conversion | [PR #3](https://github.com/6kCraze/cloudforge/pull/3), merged at [e039b6b](https://github.com/6kCraze/cloudforge/commit/e039b6b) | [Batch contract](processing-studio-batches.md), [image operations](processing-studio-image-operations.md) |
 | Historical measurement | Pinned v0.6.0 harness and single-run 10/25-image observations | [29b1428](https://github.com/6kCraze/cloudforge/commit/29b1428) on an unreleased branch | [Method and raw evidence](benchmarks.md); results are not Studio measurements |
 | Portfolio expansion branch | Separate CSV workload, persisted attempt API and loopback defaults | [780e005](https://github.com/6kCraze/cloudforge/commit/780e005), [f234b04](https://github.com/6kCraze/cloudforge/commit/f234b04); review before merging | [CSV contract](csv-validation.md), [local security boundary](security-boundaries.md) |
-| Studio measurement protocol | Opt-in native-batch comparison, fixed hashed fixtures and raw JSON | [d5b0658](https://github.com/6kCraze/cloudforge/commit/d5b0658) on an unreleased branch; no measured release claim | [Protocol](studio-measurement.md) |
+| Studio measurement | Opt-in native-batch comparison, fixed hashed fixtures and raw JSON | [d5b0658](https://github.com/6kCraze/cloudforge/commit/d5b0658) protocol on an unreleased branch | [Protocol](studio-measurement.md), [six-run local comparison](studio-10-image-comparison.md); no production scaling claim |
 
 ## The failure that motivated recovery
 

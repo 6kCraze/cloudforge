@@ -1,0 +1,20 @@
+{
+  "profile": "studio-native-thumbnail-inprocess",
+  "commit": "be51475e4421c2a9becb62ece64b93820fda5920",
+  "source_dirty": false,
+  "images": 10,
+  "repetitions_per_worker": 3,
+  "worker_counts": [
+    1,
+    2
+  ],
+  "go_version": "go version go1.27.0 windows/amd64",
+  "rabbitmq_version": "4.3.6",
+  "cpu_model": "Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz",
+  "total_memory_bytes": 17083887616,
+  "os_version": "10.0.26300.0",
+  "minimum_available_memory_bytes": 2147483648,
+  "minimum_free_disk_bytes": 1073741824,
+  "environment": "isolated cloudforge_test database and RabbitMQ vhost",
+  "resource_limit": "API, dispatcher and workers share the Go test process; per-service CPU and memory are unavailable"
+}
