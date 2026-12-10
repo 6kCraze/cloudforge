@@ -111,7 +111,7 @@ func validateSource(data []byte, required []string) error {
 	if len(data) == 0 || len(data) > MaxInputBytes || !utf8.Valid(data) || bytes.IndexByte(data, 0) >= 0 {
 		return fmt.Errorf("%w: source must be UTF-8 and at most 1 MiB", ErrInvalid)
 	}
-	r := csv.NewReader(bytes.NewReader(data))
+	r := csv.NewReader(bytes.NewReader(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf"))))
 	r.FieldsPerRecord = -1
 	header, err := r.Read()
 	if err != nil || len(header) == 0 || len(header) > MaxColumns {
@@ -318,7 +318,7 @@ func (s *Store) Execute(ctx context.Context, job jobs.Job) (json.RawMessage, err
 	if err = validateSource(data, p.RequiredColumns); err != nil {
 		return nil, fmt.Errorf("%w: %v", jobs.ErrPermanentJob, err)
 	}
-	r := csv.NewReader(bytes.NewReader(data))
+	r := csv.NewReader(bytes.NewReader(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf"))))
 	r.FieldsPerRecord = -1
 	header, _ := r.Read()
 	index := map[string]int{}

@@ -15,9 +15,9 @@ The [README](../README.md) describes the current product; [architecture](archite
 | V5 | Leased ownership, attempt fencing, recovery and bounded retries | [v0.5.0 tag](https://github.com/6kCraze/cloudforge/tree/v0.5.0) | [Ownership](v5-safe-ownership.md), [fault validation](v5-recovery.md) |
 | V6 | Interactive system experience, safe local launcher, CI, portfolio | [v0.6.0 tag](https://github.com/6kCraze/cloudforge/tree/v0.6.0) | [Experience](v6-system-experience.md), [tooling](v6-engineering-validation.md), [portfolio](v6-portfolio-validation.md) |
 | Processing Studio image work | Durable resumable logical batches, resizing and format conversion | [PR #3](https://github.com/6kCraze/cloudforge/pull/3), merged at [e039b6b](https://github.com/6kCraze/cloudforge/commit/e039b6b) | [Batch contract](processing-studio-batches.md), [image operations](processing-studio-image-operations.md) |
-| Historical measurement | Pinned v0.6.0 harness and single-run 10/25-image observations | Local branch work; no released benchmark tag | [Method and raw evidence](benchmarks.md); results are not Studio measurements |
-| Portfolio expansion branch | Separate CSV workload, persisted attempt API and loopback defaults | Unreleased working branch; review before merging | [CSV contract](csv-validation.md), [local security boundary](security-boundaries.md) |
-| Studio measurement protocol | Opt-in native-batch comparison, fixed hashed fixtures and raw JSON | Unreleased working branch; no measured release claim | [Protocol](studio-measurement.md) |
+| Historical measurement | Pinned v0.6.0 harness and single-run 10/25-image observations | [29b1428](https://github.com/6kCraze/cloudforge/commit/29b1428) on an unreleased branch | [Method and raw evidence](benchmarks.md); results are not Studio measurements |
+| Portfolio expansion branch | Separate CSV workload, persisted attempt API and loopback defaults | [780e005](https://github.com/6kCraze/cloudforge/commit/780e005), [f234b04](https://github.com/6kCraze/cloudforge/commit/f234b04); review before merging | [CSV contract](csv-validation.md), [local security boundary](security-boundaries.md) |
+| Studio measurement protocol | Opt-in native-batch comparison, fixed hashed fixtures and raw JSON | [d5b0658](https://github.com/6kCraze/cloudforge/commit/d5b0658) on an unreleased branch; no measured release claim | [Protocol](studio-measurement.md) |
 
 ## The failure that motivated recovery
 

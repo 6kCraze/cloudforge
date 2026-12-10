@@ -17,7 +17,7 @@ import (
 )
 
 func TestCSVValidationAndFencedOutput(t *testing.T) {
-	input := "id,name\n1,Ada\n2,\n3,=2+2\n4, Lin \n5\n"
+	input := "\ufeffid,name\n1,Ada\n2,\n3,=2+2\n4, Lin \n5\n"
 	root := t.TempDir()
 	s, err := Open(root, nil)
 	if err != nil {
@@ -90,6 +90,9 @@ func TestCSVAdmissionBounds(t *testing.T) {
 	}
 	if err := validateSource([]byte("id,name\n1,ok\n"), []string{"id"}); err != nil {
 		t.Fatal(err)
+	}
+	if err := validateSource([]byte("\ufeffid,name\n1,ok\n"), []string{"id"}); err != nil {
+		t.Fatalf("UTF-8 BOM source rejected: %v", err)
 	}
 	if err := validateSource([]byte(strings.Repeat("x", MaxInputBytes+1)), nil); !errors.Is(err, ErrInvalid) {
 		t.Fatal("oversize source accepted")
