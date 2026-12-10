@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1322"><meta name="description" content="Validate and normalize a CSV file using CloudForge's durable worker pipeline.">
+<title>CSV validation | CloudForge</title><link rel="icon" href="/assets/icon.svg"><link rel="stylesheet" href="/assets/studio.css"><link rel="stylesheet" href="/assets/csv.css"><script defer src="/assets/csv.js"></script></head>
+<body><a class="skip" href="#main">Skip to CSV workspace</a>
+<header><a class="brand" href="/"><span>CF</span> CloudForge</a><nav aria-label="Main"><a href="/studio">Image Studio</a><a href="/#architecture">System architecture</a></nav></header>
+<main id="main"><section class="hero"><p class="label"><span></span> LOCAL CSV WORKSPACE</p><h1>Check data.<br><em>Keep its history.</em></h1><p>Submit a UTF-8 CSV file, validate required fields, and download normalized rows and an error report. The job uses the same durable delivery and recovery pipeline as image work.</p></section>
+<div class="layout"><section class="panel"><p class="label">01 / SUBMIT</p><h2>Validate a CSV</h2>
+<form id="create"><label for="file">CSV file</label><input id="file" type="file" accept=".csv,text/csv" required><small>1 MiB maximum · 32 columns · 10,000 data rows</small>
+<label for="required">Required column names</label><input id="required" type="text" placeholder="e.g. id, email" maxlength="512"><small>Optional, comma separated. Rows with empty required fields are listed in the error report.</small>
+<button id="submit" type="submit">Create validation job</button></form><p id="message" role="status"></p><p class="hint">If the connection fails during submission, select the same file and retry; this browser session keeps the idempotency key.</p></section>
+<section class="panel"><p class="label">02 / VERIFY</p><h2>Job and attempts</h2><p id="status" role="status">Submit a file or open a saved job link.</p>
+<div id="result" hidden><p><a id="permalink" href="/csv">Saved job link</a></p><dl><div><dt>Status</dt><dd id="state"></dd></div><div><dt>Rows</dt><dd id="rows"></dd></div><div><dt>Attempts</dt><dd id="count"></dd></div><div><dt>Last error</dt><dd id="error"></dd></div></dl>
+<div id="downloads" hidden><a id="normalized" download>Download normalized CSV</a><a id="errors" download>Download error report</a></div>
+<h3>Persisted attempt history</h3><ul id="attempts"></ul><button id="refresh" class="secondary" type="button">Refresh from server</button></div></section></div>
+<footer>Job state, attempts, and results come from PostgreSQL. Downloaded files are checked against the winning attempt's metadata and SHA-256 hashes.</footer></main></body></html>

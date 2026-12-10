@@ -28,8 +28,8 @@ try {
         } else {
             # Keep real transactions, publication, competing workers, image work,
             # ownership/retries/recovery; reserve killed-process faults for opt-in.
-            Invoke-CloudCommand go @('test', '-p', '1', '-tags=integration', './internal/database', './internal/jobs', './internal/dispatcher', './internal/worker', './internal/system', '-skip', 'TestV5RealWorkerProcessCrashRecoversImage', '-count=1', '-timeout=120s')
-            Invoke-CloudCommand go @('vet', '-p', '1', '-tags=integration', './internal/database', './internal/jobs', './internal/dispatcher', './internal/worker', './internal/system')
+            Invoke-CloudCommand go @('test', '-p', '1', '-tags=integration', './internal/database', './internal/jobs', './internal/dispatcher', './internal/worker', './internal/csvjobs', './internal/system', '-skip', 'TestV5RealWorkerProcessCrashRecoversImage', '-count=1', '-timeout=120s')
+            Invoke-CloudCommand go @('vet', '-p', '1', '-tags=integration', './internal/database', './internal/jobs', './internal/dispatcher', './internal/worker', './internal/csvjobs', './internal/system')
         }
     } else {
         Require-CloudCommand node 'Install Node.js 24 LTS to run JavaScript syntax checks; Node is not required to run CloudForge.'

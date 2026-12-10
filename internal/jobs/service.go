@@ -6,6 +6,7 @@ type JobStore interface {
 	Create(context.Context, CreateInput) (Job, error)
 	CreateThumbnail(context.Context, ThumbnailPayload) (Job, error)
 	Get(context.Context, string) (Job, error)
+	ListAttempts(context.Context, string) ([]Attempt, error)
 }
 
 type Service struct {
@@ -25,6 +26,10 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (Job, error) {
 
 func (s *Service) Get(ctx context.Context, id string) (Job, error) {
 	return s.store.Get(ctx, id)
+}
+
+func (s *Service) ListAttempts(ctx context.Context, id string) ([]Attempt, error) {
+	return s.store.ListAttempts(ctx, id)
 }
 
 func (s *Service) CreateThumbnail(ctx context.Context, input ThumbnailPayload) (Job, error) {

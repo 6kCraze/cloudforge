@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"os"
@@ -9,6 +10,7 @@ import (
 	"syscall"
 
 	"github.com/6kCraze/cloudforge/internal/config"
+	"github.com/6kCraze/cloudforge/internal/csvjobs"
 	"github.com/6kCraze/cloudforge/internal/database"
 	"github.com/6kCraze/cloudforge/internal/images"
 	"github.com/6kCraze/cloudforge/internal/jobs"
@@ -57,7 +59,18 @@ func run(logger *slog.Logger) error {
 		return fmt.Errorf("open storage: %w", err)
 	}
 	defer storage.Close()
-	handler := worker.NewHandler(store, workerID, storage.Execute, logger, cfg.WorkerHeartbeatInterval)
+	csvStore, err := csvjobs.Open(cfg.StorageRoot, pool)
+	if err != nil {
+		return fmt.Errorf("open CSV storage: %w", err)
+	}
+	defer csvStore.Close()
+	processor := func(ctx context.Context, job jobs.Job) (json.RawMessage, error) {
+		if job.Type == jobs.TypeCSVValidate {
+			return csvStore.Execute(ctx, job)
+		}
+		return storage.Execute(ctx, job)
+	}
+	handler := worker.NewHandler(store, workerID, processor, logger, cfg.WorkerHeartbeatInterval)
 	connect := func(ctx context.Context) (worker.DeliveryConsumer, error) {
 		return cloudrabbit.OpenConsumer(ctx, cfg.RabbitMQURL, workerID)
 	}

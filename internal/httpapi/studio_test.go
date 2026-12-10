@@ -30,3 +30,18 @@ func TestProcessingStudioPageAndAssets(t *testing.T) {
 		}
 	}
 }
+
+func TestCSVStudioPageAndAssets(t *testing.T) {
+	rec := httptest.NewRecorder()
+	new(API).csvStudio(rec, httptest.NewRequest(http.MethodGet, "/csv", nil))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `id="create"`) || !strings.Contains(rec.Body.String(), `id="attempts"`) {
+		t.Fatalf("CSV studio page = %d", rec.Code)
+	}
+	for _, path := range []string{"/assets/csv.css", "/assets/csv.js"} {
+		rec := httptest.NewRecorder()
+		browserAssets().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s = %d", path, rec.Code)
+		}
+	}
+}

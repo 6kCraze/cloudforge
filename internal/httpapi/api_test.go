@@ -27,6 +27,10 @@ func (f fakeJobs) Get(ctx context.Context, id string) (jobs.Job, error) {
 	return f.get(ctx, id)
 }
 
+func (fakeJobs) ListAttempts(context.Context, string) ([]jobs.Attempt, error) {
+	return []jobs.Attempt{}, nil
+}
+
 type readyDB struct{}
 
 func (readyDB) Ping(context.Context) error { return nil }

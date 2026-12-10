@@ -17,6 +17,10 @@ func (a *API) processingStudio(w http.ResponseWriter, r *http.Request) {
 	serveBrowserPage(w, "web/studio.html")
 }
 
+func (a *API) csvStudio(w http.ResponseWriter, r *http.Request) {
+	serveBrowserPage(w, "web/csv.html")
+}
+
 func serveBrowserPage(w http.ResponseWriter, path string) {
 	page, err := webFiles.ReadFile(path)
 	if err != nil {
@@ -34,7 +38,7 @@ func browserAssets() http.Handler {
 	assets, _ := fs.Sub(webFiles, "web")
 	files := http.StripPrefix("/assets/", http.FileServer(http.FS(assets)))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/assets/app.css" && r.URL.Path != "/assets/app.js" && r.URL.Path != "/assets/icon.svg" && r.URL.Path != "/assets/studio.css" && r.URL.Path != "/assets/studio.js" {
+		if r.URL.Path != "/assets/app.css" && r.URL.Path != "/assets/app.js" && r.URL.Path != "/assets/icon.svg" && r.URL.Path != "/assets/studio.css" && r.URL.Path != "/assets/studio.js" && r.URL.Path != "/assets/csv.js" && r.URL.Path != "/assets/csv.css" {
 			http.NotFound(w, r)
 			return
 		}

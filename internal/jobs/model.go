@@ -11,6 +11,7 @@ const (
 	TypeImageThumbnail  = "image.thumbnail"
 	TypeImageResize     = "image.resize"
 	TypeImageConvert    = "image.convert"
+	TypeCSVValidate     = "csv.validate"
 
 	StatusQueued    = "queued"
 	StatusRunning   = "running"
