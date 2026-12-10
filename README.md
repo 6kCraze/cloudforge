@@ -1,8 +1,8 @@
 # CloudForge Processing Studio
 
-A resumable batch image processor built on a Go job engine, PostgreSQL, and RabbitMQ. Start a batch of up to 25 JPEG or PNG images, then generate thumbnails, resize to fit, or convert formats. The Studio shows saved state as uploads and jobs move through the system and lets you download the finished files.
+A local distributed job processor built with Go, PostgreSQL and RabbitMQ. Its image Studio handles resumable batches of up to 25 JPEG or PNG files for thumbnails, resizing and conversion. A second, bounded CSV workflow validates required fields and produces downloadable normalized rows and error reports. Both workloads use durable jobs, transactional messaging, concurrent workers, leases, bounded retries and attempt-fenced outputs.
 
-[Run locally](#quick-start-windows) · [Architecture](docs/architecture.md) · [Batch API](docs/processing-studio-batches.md) · [Image operations](docs/processing-studio-image-operations.md) · [Demo walkthrough](docs/studio-demo.md) · [Engineering history](docs/engineering-history.md)
+[Run locally](#quick-start-windows) · [Architecture](docs/architecture.md) · [Batch API](docs/processing-studio-batches.md) · [CSV workflow](docs/csv-validation.md) · [Evidence matrix](docs/evidence-matrix.md) · [Security scope](docs/security-boundaries.md) · [Engineering history](docs/engineering-history.md)
 
 ![Processing Studio after resuming and finishing an actual two-image conversion batch](docs/images/studio.jpg)
 
@@ -24,6 +24,8 @@ cd cloudforge
 ```
 
 Use **[localhost:8080/studio](http://localhost:8080/studio)**. Start with the [included sample images](samples/README.md). Choose an operation, select or drop the files, and use the batch link to reopen progress. The original small-batch interface is still available from **Legacy workspace**.
+
+For the second workload, open **[localhost:8080/csv](http://localhost:8080/csv)** and submit a small UTF-8 CSV. See the [CSV contract and example](docs/csv-validation.md). This feature requires schema migration 11; running an older development database will leave CSV intake unavailable until it is safely upgraded.
 
 First setup generates local credentials and applies migrations. For an existing database, **review pending migrations and make a backup before running setup or migrate**. Start does not apply migrations; on later runs use `dev.ps1 infra` and `dev.ps1 start`. Stop the foreground app with Ctrl+C and then run `dev.ps1 stop` to stop infrastructure without removing volumes. See the [development guide](docs/development.md).
 
@@ -50,6 +52,8 @@ PostgreSQL owns job state and the winning output reference. The outbox dispatche
 .\scripts\test.ps1 -Integration
 ```
 
-See [test isolation](docs/integration-testing.md) and [GitHub Actions](https://github.com/6kCraze/cloudforge/actions). Throughput and production uptime are not release claims. The older architecture city is illustrative, not live RabbitMQ telemetry.
+See [test isolation](docs/integration-testing.md), [GitHub Actions](https://github.com/6kCraze/cloudforge/actions), the [historical v0.6.0 benchmark evidence](docs/benchmarks.md), and the [separate current Studio measurement protocol](docs/studio-measurement.md). The 10- and 25-image historical measurements are single-run baselines, not current Studio performance or statistically established scaling. Production uptime is not a release claim. The older architecture city is illustrative, not live RabbitMQ telemetry.
 
-**Local portfolio scope:** Single machine and shared filesystem, no authentication, no hosted service, and no automatic orphan cleanup. Use only on trusted local networks; see [operational limits](docs/architecture.md#observable-facts-and-honest-limits). Delivery is at least once, not exactly-once execution.
+In the historical v0.6.0 25-image experiment, both configurations completed **25/25 jobs** with verified outputs. One worker recorded **20.01 successful jobs/s** and two workers **19.51 successful jobs/s** under the upload-inclusive timing boundary; two workers reduced mean persisted job latency from **534.9 ms** to **263.9 ms**. These are one-run observations, including an unfavorable throughput result, not a general scaling claim. [Read the full method, chart and raw files](docs/benchmark-25-image-comparison.md).
+
+**Local portfolio scope:** Single machine and shared filesystem, no authentication, no hosted service, and no automatic orphan cleanup. HTTP, PostgreSQL and RabbitMQ ports bind to loopback by default. See [operational limits](docs/architecture.md#observable-facts-and-honest-limits). Delivery is at least once, not exactly-once execution.

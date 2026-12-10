@@ -5,6 +5,7 @@ package system_test
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -254,6 +255,7 @@ func runV5WorkerProcessCrash(t *testing.T, mode string) {
 	if a.err == nil {
 		t.Fatal("worker A was not forcibly terminated")
 	}
+	crashedAt := time.Now()
 	f.waitForReady(t, 1) // RabbitMQ redelivered the killed process's unacked message.
 	if _, ok, err := f.admin.Get(cloudrabbit.QueueName, true); err != nil || !ok {
 		t.Fatalf("consume old redelivery: ok=%v err=%v", ok, err)
@@ -302,6 +304,7 @@ func runV5WorkerProcessCrash(t *testing.T, mode string) {
 	stopB := filepath.Join(t.TempDir(), "stop-b.signal")
 	b := startOwnedWorker(t, root, "v5-replacement-worker-b", "normal", "", stopB)
 	completed := f.waitForStatus(t, accepted.ID, jobs.StatusSucceeded)
+	recoveryElapsed := time.Since(crashedAt)
 	if completed.AttemptCount != 2 || completed.AttemptID == nil || *completed.AttemptID == *claimed.AttemptID {
 		t.Fatalf("replacement claim=%+v", completed)
 	}
@@ -309,9 +312,11 @@ func runV5WorkerProcessCrash(t *testing.T, mode string) {
 	if err := f.pool.QueryRow(context.Background(), `SELECT count(*), count(*) FILTER (WHERE outcome = 'succeeded') FROM cloudforge.job_attempts WHERE job_id = $1`, accepted.ID).Scan(&attempts, &successes); err != nil || attempts != 2 || successes != 1 {
 		t.Fatalf("attempt history=%d/%d err=%v", attempts, successes, err)
 	}
-	if data := v4Download(t, server, accepted.ID, 200); !bytes.HasPrefix(data, []byte("\x89PNG\r\n\x1a\n")) {
+	winningOutput := v4Download(t, server, accepted.ID, 200)
+	if !bytes.HasPrefix(winningOutput, []byte("\x89PNG\r\n\x1a\n")) {
 		t.Fatal("replacement PNG unavailable")
 	}
+	t.Logf("mode=%s recovery_ms=%.1f attempts=%d winning_output_sha256=%x", mode, float64(recoveryElapsed)/float64(time.Millisecond), completed.AttemptCount, sha256.Sum256(winningOutput))
 	if mode == "output_then_block" {
 		oldPath := filepath.Join(root, "outputs", accepted.ID, *claimed.AttemptID, "thumbnail.png")
 		newPath := filepath.Join(root, "outputs", accepted.ID, *completed.AttemptID, "thumbnail.png")
@@ -320,6 +325,10 @@ func runV5WorkerProcessCrash(t *testing.T, mode string) {
 		}
 		if _, err := os.Stat(newPath); err != nil {
 			t.Fatalf("winning candidate missing: %v", err)
+		}
+		winningFile, err := os.ReadFile(newPath)
+		if err != nil || !bytes.Equal(winningFile, winningOutput) {
+			t.Fatalf("download did not match winning attempt file: %v", err)
 		}
 	}
 	b.stopGracefully(t, stopB)
