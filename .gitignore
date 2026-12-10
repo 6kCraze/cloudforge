@@ -2,6 +2,7 @@
 .env.*
 !.env.example
 !.env.test.example
+!.env.benchmark.example
 
 # Go build and test output
 *.exe

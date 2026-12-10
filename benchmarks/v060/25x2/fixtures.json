@@ -1,0 +1,202 @@
+[
+  {
+    "name": "fixture-01.png",
+    "format": "png",
+    "width": 320,
+    "height": 240,
+    "bytes": 4991,
+    "sha256": "9396fd38cb10db2a38aa04db3b0a9f35ef874a73cc99c1c90278ecdb4fb2616a"
+  },
+  {
+    "name": "fixture-02.jpg",
+    "format": "jpeg",
+    "width": 384,
+    "height": 288,
+    "bytes": 20406,
+    "sha256": "7264f2e073ee438f6a5f5d02aaf482cafa4c6d0a06d755a53e3a47297817d0bf"
+  },
+  {
+    "name": "fixture-03.png",
+    "format": "png",
+    "width": 448,
+    "height": 240,
+    "bytes": 6715,
+    "sha256": "29ddd6bced0b83f4083facfd6a5bb2962740a4239c80ee814262152e4e9e4812"
+  },
+  {
+    "name": "fixture-04.jpg",
+    "format": "jpeg",
+    "width": 320,
+    "height": 288,
+    "bytes": 17297,
+    "sha256": "f721c9e8ca4d23e013ed94ff22e7b9bf903bae26176c6fd1adc48dd824d2b4b0"
+  },
+  {
+    "name": "fixture-05.png",
+    "format": "png",
+    "width": 384,
+    "height": 240,
+    "bytes": 6128,
+    "sha256": "f45618dcb0adfb372430bfefbe483e6bc118f4e4158f852ca1d572af3105e56c"
+  },
+  {
+    "name": "fixture-06.jpg",
+    "format": "jpeg",
+    "width": 448,
+    "height": 288,
+    "bytes": 24847,
+    "sha256": "90cce9aadb59dfcdb9960ca2fce33de047d6a98829d0316369e4869c3474eff2"
+  },
+  {
+    "name": "fixture-07.png",
+    "format": "png",
+    "width": 320,
+    "height": 240,
+    "bytes": 5607,
+    "sha256": "8a7d42b09b0bdc5b49c9d961b2271a1701c48aad698b78e91294088c677b0002"
+  },
+  {
+    "name": "fixture-08.jpg",
+    "format": "jpeg",
+    "width": 384,
+    "height": 288,
+    "bytes": 21373,
+    "sha256": "4fb620ee4263a5525cf8b45c526b66e3786a517bb1df4df60ee9ac0ec06b1f56"
+  },
+  {
+    "name": "fixture-09.png",
+    "format": "png",
+    "width": 448,
+    "height": 240,
+    "bytes": 6276,
+    "sha256": "b4771deb09dbecd69b7f3a8f0f177b8e659d6dc11171f9cdcba5fdfb30297f17"
+  },
+  {
+    "name": "fixture-10.jpg",
+    "format": "jpeg",
+    "width": 320,
+    "height": 288,
+    "bytes": 17849,
+    "sha256": "5ec8242dbb070aa41e353d112c62791e7374593a055e271fa4cbd67a8ef3f346"
+  },
+  {
+    "name": "fixture-11.png",
+    "format": "png",
+    "width": 384,
+    "height": 240,
+    "bytes": 6304,
+    "sha256": "69a0b3ab1dc8d2cb6f50a3d93aa9a690550b5a96f008648a64e9fbbfa3f47f1c"
+  },
+  {
+    "name": "fixture-12.jpg",
+    "format": "jpeg",
+    "width": 448,
+    "height": 288,
+    "bytes": 25217,
+    "sha256": "dd157d248b945d2401c38ad24e81ed8cbf613949431d1cf59dc5952ae4ad2878"
+  },
+  {
+    "name": "fixture-13.png",
+    "format": "png",
+    "width": 320,
+    "height": 240,
+    "bytes": 5550,
+    "sha256": "2607e853a7f78c27e08fc4809f80015d59459ff40805a35f74e38dfeb23f6de1"
+  },
+  {
+    "name": "fixture-14.jpg",
+    "format": "jpeg",
+    "width": 384,
+    "height": 288,
+    "bytes": 22015,
+    "sha256": "5ee91759e05be1950a220dd98f806739c73622e4eda11c3dc813624746d4d1c8"
+  },
+  {
+    "name": "fixture-15.png",
+    "format": "png",
+    "width": 448,
+    "height": 240,
+    "bytes": 6879,
+    "sha256": "e8ef9cdf455b7165acdb9792f83bf4e900eac091419416523f21edc86ecbd66e"
+  },
+  {
+    "name": "fixture-16.jpg",
+    "format": "jpeg",
+    "width": 320,
+    "height": 288,
+    "bytes": 18275,
+    "sha256": "d26f720b9ed6a55e73cbba3b501f5a5cb52c1cede66251cba719ac05f5c3f016"
+  },
+  {
+    "name": "fixture-17.png",
+    "format": "png",
+    "width": 384,
+    "height": 240,
+    "bytes": 5674,
+    "sha256": "e7e1fea247597b6ce3d5140bfcb14763b66d642a2651340a3870d1f4dc0b815d"
+  },
+  {
+    "name": "fixture-18.jpg",
+    "format": "jpeg",
+    "width": 448,
+    "height": 288,
+    "bytes": 24718,
+    "sha256": "1ba56469ef3ca30d4b930d524cf98c3dc50b59a06bd471c2364b18f4243f94e7"
+  },
+  {
+    "name": "fixture-19.png",
+    "format": "png",
+    "width": 320,
+    "height": 240,
+    "bytes": 5654,
+    "sha256": "c328f039986937782ba61546d54a08071ba452602531a01eb907f03b48945fc2"
+  },
+  {
+    "name": "fixture-20.jpg",
+    "format": "jpeg",
+    "width": 384,
+    "height": 288,
+    "bytes": 21486,
+    "sha256": "a52951eb50c2a64ea9e09f64e18edb0b02a52b05fee26e9d21d0db8d7c93d586"
+  },
+  {
+    "name": "fixture-21.png",
+    "format": "png",
+    "width": 448,
+    "height": 240,
+    "bytes": 6642,
+    "sha256": "a83984f669b9d716cd413fdf6e3e1d51d43d2e29077fbfb62e01192bb3830bc7"
+  },
+  {
+    "name": "fixture-22.jpg",
+    "format": "jpeg",
+    "width": 320,
+    "height": 288,
+    "bytes": 18302,
+    "sha256": "7131dbe3ec4ee4c91b848d9e6e21a366bccf942cfaad4f0736c892c3de3177d6"
+  },
+  {
+    "name": "fixture-23.png",
+    "format": "png",
+    "width": 384,
+    "height": 240,
+    "bytes": 6284,
+    "sha256": "73b2d5c806002dcf1c4abfd1ba27cb14ae57c1bf23c649aaca992e5c9d73f2a4"
+  },
+  {
+    "name": "fixture-24.jpg",
+    "format": "jpeg",
+    "width": 448,
+    "height": 288,
+    "bytes": 24409,
+    "sha256": "cd74bae877de78bf59d72ab11afdd00841204334c2f2e477ed5727c0e6c3ee0e"
+  },
+  {
+    "name": "fixture-25.png",
+    "format": "png",
+    "width": 320,
+    "height": 240,
+    "bytes": 5238,
+    "sha256": "a5bfe5efef3083f109010d3dd77c5a130309ef5527196a7ec84c6d38ef3ee940"
+  }
+]

@@ -1,0 +1,82 @@
+[
+  {
+    "name": "fixture-01.png",
+    "format": "png",
+    "width": 320,
+    "height": 240,
+    "bytes": 4991,
+    "sha256": "9396fd38cb10db2a38aa04db3b0a9f35ef874a73cc99c1c90278ecdb4fb2616a"
+  },
+  {
+    "name": "fixture-02.jpg",
+    "format": "jpeg",
+    "width": 384,
+    "height": 288,
+    "bytes": 20406,
+    "sha256": "7264f2e073ee438f6a5f5d02aaf482cafa4c6d0a06d755a53e3a47297817d0bf"
+  },
+  {
+    "name": "fixture-03.png",
+    "format": "png",
+    "width": 448,
+    "height": 240,
+    "bytes": 6715,
+    "sha256": "29ddd6bced0b83f4083facfd6a5bb2962740a4239c80ee814262152e4e9e4812"
+  },
+  {
+    "name": "fixture-04.jpg",
+    "format": "jpeg",
+    "width": 320,
+    "height": 288,
+    "bytes": 17297,
+    "sha256": "f721c9e8ca4d23e013ed94ff22e7b9bf903bae26176c6fd1adc48dd824d2b4b0"
+  },
+  {
+    "name": "fixture-05.png",
+    "format": "png",
+    "width": 384,
+    "height": 240,
+    "bytes": 6128,
+    "sha256": "f45618dcb0adfb372430bfefbe483e6bc118f4e4158f852ca1d572af3105e56c"
+  },
+  {
+    "name": "fixture-06.jpg",
+    "format": "jpeg",
+    "width": 448,
+    "height": 288,
+    "bytes": 24847,
+    "sha256": "90cce9aadb59dfcdb9960ca2fce33de047d6a98829d0316369e4869c3474eff2"
+  },
+  {
+    "name": "fixture-07.png",
+    "format": "png",
+    "width": 320,
+    "height": 240,
+    "bytes": 5607,
+    "sha256": "8a7d42b09b0bdc5b49c9d961b2271a1701c48aad698b78e91294088c677b0002"
+  },
+  {
+    "name": "fixture-08.jpg",
+    "format": "jpeg",
+    "width": 384,
+    "height": 288,
+    "bytes": 21373,
+    "sha256": "4fb620ee4263a5525cf8b45c526b66e3786a517bb1df4df60ee9ac0ec06b1f56"
+  },
+  {
+    "name": "fixture-09.png",
+    "format": "png",
+    "width": 448,
+    "height": 240,
+    "bytes": 6276,
+    "sha256": "b4771deb09dbecd69b7f3a8f0f177b8e659d6dc11171f9cdcba5fdfb30297f17"
+  },
+  {
+    "name": "fixture-10.jpg",
+    "format": "jpeg",
+    "width": 320,
+    "height": 288,
+    "bytes": 17849,
+    "sha256": "5ec8242dbb070aa41e353d112c62791e7374593a055e271fa4cbd67a8ef3f346"
+  }
+]
