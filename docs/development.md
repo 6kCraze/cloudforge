@@ -1,6 +1,6 @@
 # Local developer workflow
 
-CloudForge keeps PostgreSQL and RabbitMQ in Docker and runs the API, dispatcher, and normally one worker as local Go processes. No application container build or external infrastructure is needed.
+CloudForge keeps PostgreSQL and RabbitMQ in Docker and runs the API, dispatcher, and normally one worker as local Go processes. HTTP, PostgreSQL and RabbitMQ ports bind to `127.0.0.1` by default. No application container build or external infrastructure is needed.
 
 ## Requirements
 
