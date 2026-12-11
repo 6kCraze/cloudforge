@@ -59,9 +59,9 @@ stateDiagram-v2
 
 ## Observable facts and honest limits
 
-The browser reads saved batch/job states, current/latest attempt identity, worker assignment, retry due time and available timestamps. City routes are illustrative, never broker traffic telemetry. The API does not expose the full `job_attempts` history, so the UI intentionally does not synthesize a complete per-job event timeline. A future history endpoint could support one without inventing intermediate timestamps.
+The browser reads saved batch/job states, current/latest attempt identity, worker assignment, retry due time and available timestamps. City routes are illustrative, never broker traffic telemetry. The read-only `GET /v1/jobs/{id}/attempts` endpoint now exposes persisted attempt history; the CSV workspace displays actual outcomes and timestamps from it. This is an attempt record, not a trace of every intermediate event.
 
-This is a single-machine development deployment: PostgreSQL and RabbitMQ run in Docker; API, dispatcher and workers run locally and share one filesystem. No authentication, hosted deployment, distributed storage, storage reconciliation or orphan-file garbage collection is implemented. A crash can leave unreferenced input/candidate files. Local admission limits bound ordinary usage; they are not a multi-host storage coordination protocol.
+This is a single-machine development deployment: PostgreSQL and RabbitMQ run in Docker; API, dispatcher and workers run locally and share one filesystem. HTTP and published Docker ports bind to loopback by default. No authentication, hosted deployment, distributed storage, storage reconciliation or orphan-file garbage collection is implemented. A crash can leave unreferenced input/candidate files. Local admission limits bound ordinary usage; they are not a multi-host storage coordination protocol.
 
 Malformed outbox events remain unpublished and logged. Later valid events within the same 16-row batch progress, but a full oldest batch of malformed events can still starve later rows. Operational quarantine, pagination or a failure policy would require a separate design change. One dispatcher is the supported configuration.
 

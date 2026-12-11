@@ -91,6 +91,12 @@ func insertJob(ctx context.Context, tx pgx.Tx, jobType string, payload any) (Job
 	return job, nil
 }
 
+// InsertJobWithIntent lets another bounded intake workflow commit its source
+// record, job, and initial outbox event in the same PostgreSQL transaction.
+func InsertJobWithIntent(ctx context.Context, tx pgx.Tx, jobType string, payload any) (Job, error) {
+	return insertJob(ctx, tx, jobType, payload)
+}
+
 func (s *Store) Get(ctx context.Context, id string) (Job, error) {
 	row := s.pool.QueryRow(ctx, `SELECT `+jobColumns+` FROM cloudforge.jobs WHERE id = $1`, id)
 	job, err := scanJob(row)
@@ -245,7 +251,7 @@ func (s *Store) markTerminal(ctx context.Context, id, workerID, attemptID, outco
 		completed_at = clock_timestamp(), updated_at = clock_timestamp()
 		WHERE id = $1 AND status = 'running' AND claimed_by = $2 AND attempt_id = $3
 		AND lease_expires_at > clock_timestamp()
-		AND (type NOT IN ('image.thumbnail','image.resize','image.convert') OR $4 <> 'succeeded' OR
+		AND (type NOT IN ('image.thumbnail','image.resize','image.convert','csv.validate') OR $4 <> 'succeeded' OR
 			($5::jsonb->>'attempt_id' = attempt_id::text AND $5::jsonb->>'output_id' = id::text))
 		RETURNING completed_at`, id, workerID, attemptID, outcome, result, code, message).Scan(&completed)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -269,7 +275,7 @@ func (s *Store) markTerminal(ctx context.Context, id, workerID, attemptID, outco
 	}
 	err = tx.Commit(ctx)
 	var ownershipError *pgconn.PgError
-	if errors.As(err, &ownershipError) && ownershipError.ConstraintName == "image_terminal_ownership" {
+	if errors.As(err, &ownershipError) && (ownershipError.ConstraintName == "image_terminal_ownership" || ownershipError.ConstraintName == "csv_terminal_ownership") {
 		return ErrOwnershipLost
 	}
 	return err

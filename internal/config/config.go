@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -16,6 +17,7 @@ type Config struct {
 	RabbitMQURL              string
 	AppEnv                   string
 	HTTPPort                 int
+	HTTPBindHost             string
 	WorkerID                 string
 	WorkerBackoffMin         time.Duration
 	WorkerBackoffMax         time.Duration
@@ -59,6 +61,13 @@ func Load() (Config, error) {
 			return Config{}, fmt.Errorf("HTTP_PORT must be an integer between 1 and 65535")
 		}
 		httpPort = port
+	}
+	httpBindHost := strings.TrimSpace(os.Getenv("HTTP_BIND_HOST"))
+	if httpBindHost == "" {
+		httpBindHost = "127.0.0.1"
+	}
+	if net.ParseIP(httpBindHost) == nil {
+		return Config{}, errors.New("HTTP_BIND_HOST must be an IP address")
 	}
 
 	workerBackoffMin, err := durationEnv("WORKER_BACKOFF_MIN", 250*time.Millisecond, 10*time.Millisecond)
@@ -122,6 +131,7 @@ func Load() (Config, error) {
 		RabbitMQURL:              strings.TrimSpace(os.Getenv("RABBITMQ_URL")),
 		AppEnv:                   appEnv,
 		HTTPPort:                 httpPort,
+		HTTPBindHost:             httpBindHost,
 		WorkerID:                 strings.TrimSpace(os.Getenv("WORKER_ID")),
 		WorkerBackoffMin:         workerBackoffMin,
 		WorkerBackoffMax:         workerBackoffMax,

@@ -1,0 +1,123 @@
+{
+  "caveat": "In-process test harness; unlike the historical v0.6.0 separate-process benchmark. Per-service CPU and memory unavailable.",
+  "commit": "be51475e4421c2a9becb62ece64b93820fda5920",
+  "images": 10,
+  "observed_median_throughput_ratio": 1.2605960992746292,
+  "predefined_comparison_gate_met": true,
+  "profile": "studio-native-thumbnail-inprocess",
+  "repetitions_per_worker": 3,
+  "source_dirty": false,
+  "workers_1": {
+    "batch_ms": {
+      "cv": 0.07834348518512951,
+      "max": 322.2411,
+      "median": 318.2898,
+      "min": 269.9439,
+      "n": 3
+    },
+    "job_latency_median_ms": {
+      "cv": 0.036905673301069475,
+      "max": 85.15199999999999,
+      "median": 79.7085,
+      "min": 78.187,
+      "n": 3
+    },
+    "job_latency_p95_ms": {
+      "cv": 0.030050139348599757,
+      "max": 124.66,
+      "median": 118.559,
+      "min": 116.098,
+      "n": 3
+    },
+    "preclaim_wait_median_ms": {
+      "cv": 0.03709592779385379,
+      "max": 64.4215,
+      "median": 60.197500000000005,
+      "min": 59.1695,
+      "n": 3
+    },
+    "preclaim_wait_p95_ms": {
+      "cv": 0.029605591885148302,
+      "max": 105.037,
+      "median": 99.304,
+      "min": 98.237,
+      "n": 3
+    },
+    "throughput_jobs_per_second": {
+      "cv": 0.08285270207575252,
+      "max": 37.0447341095687,
+      "median": 31.417909087881547,
+      "min": 31.032664672507636,
+      "n": 3
+    },
+    "worker_distribution": [
+      {
+        "studio-measured-1": 10
+      },
+      {
+        "studio-measured-1": 10
+      },
+      {
+        "studio-measured-1": 10
+      }
+    ]
+  },
+  "workers_2": {
+    "batch_ms": {
+      "cv": 0.011018897225873455,
+      "max": 253.8657,
+      "median": 252.4915,
+      "min": 247.4273,
+      "n": 3
+    },
+    "job_latency_median_ms": {
+      "cv": 0.029508236696809076,
+      "max": 38.540499999999994,
+      "median": 36.949,
+      "min": 35.873999999999995,
+      "n": 3
+    },
+    "job_latency_p95_ms": {
+      "cv": 0.045568763876995565,
+      "max": 49.241,
+      "median": 48.513,
+      "min": 44.342,
+      "n": 3
+    },
+    "preclaim_wait_median_ms": {
+      "cv": 0.028878129505199225,
+      "max": 17.731,
+      "median": 17.051000000000002,
+      "min": 16.5245,
+      "n": 3
+    },
+    "preclaim_wait_p95_ms": {
+      "cv": 0.005252310952321037,
+      "max": 23.715,
+      "median": 23.469,
+      "min": 23.439,
+      "n": 3
+    },
+    "throughput_jobs_per_second": {
+      "cv": 0.011089945078813543,
+      "max": 40.41591206790844,
+      "median": 39.6052936435484,
+      "min": 39.39090629415474,
+      "n": 3
+    },
+    "worker_distribution": [
+      {
+        "studio-measured-1": 5,
+        "studio-measured-2": 5
+      },
+      {
+        "studio-measured-1": 5,
+        "studio-measured-2": 5
+      },
+      {
+        "studio-measured-1": 5,
+        "studio-measured-2": 5
+      }
+    ]
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "run_id": "abd38557-7767-4d6f-a014-55297db6d19a",
+  "status": "completed",
+  "expected": 10,
+  "mapped": 10,
+  "succeeded": 10,
+  "failed": 0,
+  "pending": 0,
+  "missing": 0,
+  "retried_jobs": 0,
+  "window_ms": 629.1356,
+  "successful_jobs_per_second": 15.894824581536955,
+  "batch_completion_ms": 629.1356,
+  "job_latency": {
+    "n": 10,
+    "median_ms": 366.052,
+    "p95_ms": 396.996
+  },
+  "attempt_duration": {
+    "n": 10,
+    "median_ms": 21.734,
+    "p95_ms": 31.916
+  },
+  "missing_or_invalid_terminal_job_timestamps": 0,
+  "missing_or_invalid_terminal_attempt_timestamps": 0,
+  "valid_for_worker_scaling": true,
+  "process_resources": [
+    {
+      "service": "api",
+      "pid": 13236,
+      "samples": 6,
+      "observed_cpu_seconds": 0.046875,
+      "sampled_max_working_set_bytes": 61603840,
+      "os_peak_working_set_bytes": 61603840
+    },
+    {
+      "service": "bench-abd38557-7767-4d6f-a014-55297db6d19a-2",
+      "pid": 29392,
+      "samples": 6,
+      "observed_cpu_seconds": 0.0625,
+      "sampled_max_working_set_bytes": 17063936,
+      "os_peak_working_set_bytes": 17567744
+    },
+    {
+      "service": "dispatcher",
+      "pid": 32308,
+      "samples": 6,
+      "observed_cpu_seconds": 0,
+      "sampled_max_working_set_bytes": 56070144,
+      "os_peak_working_set_bytes": 56070144
+    },
+    {
+      "service": "bench-abd38557-7767-4d6f-a014-55297db6d19a-1",
+      "pid": 41780,
+      "samples": 6,
+      "observed_cpu_seconds": 0.0625,
+      "sampled_max_working_set_bytes": 16977920,
+      "os_peak_working_set_bytes": 17231872
+    }
+  ],
+  "limitations": [
+    "Median averages the two middle observations; p95 is nearest rank ceil(0.95*n). Small sample tails are unstable.",
+    "Job latency includes queueing and retries; attempt duration is not pure CPU time.",
+    "Window starts immediately before first upload and ends at terminal observation or abort; partial/failed/timed-out evidence is retained.",
+    "Resource CPU is the difference between first/last cumulative process samples; startup and post-observation CPU can be missed.",
+    "Sampled memory maxima and OS process-lifetime peak working sets differ. No container, WSL, GPU or total-system consumption is measured.",
+    "One local API, dispatcher and shared broker/disk can limit scaling; this is not a worker-only throughput benchmark."
+  ]
+}

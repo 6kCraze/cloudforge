@@ -1,0 +1,11 @@
+# Local security boundary
+
+CloudForge is a local portfolio application, not a public multi-user service. Its API has no authentication or authorization. The supported setup runs PostgreSQL and RabbitMQ in Docker, with the Go API, dispatcher and worker on the same trusted Windows PC. The API and published Docker ports bind to `127.0.0.1` by default. Set `HTTP_BIND_HOST`, `POSTGRES_BIND_HOST` or `RABBITMQ_BIND_HOST` explicitly only after designing an access-control boundary; changing a bind address alone does not make CloudForge safe to expose.
+
+First setup generates private local credentials in ignored `.env`; the `.env.example` credentials are examples for development only. CI generates separate ephemeral credentials and uses an isolated test database/vhost. Do not commit `.env`, `.env.test`, benchmark private runtime files, uploaded images or database dumps.
+
+Input and output checks are bounded: image uploads and CSV inputs have size/format limits; the CSV workflow validates UTF-8/header structure and protects normalized output against spreadsheet-formula interpretation. Storage paths use canonical UUIDs and Go's rooted filesystem API. Download routes require a succeeded job and check the accepted attempt identity and stored file metadata; CSV downloads also verify SHA-256. Worker lease generations and PostgreSQL constraints reject stale terminal writes. These checks limit accidental and malicious input within the supported local setup, but they are not a substitute for authentication, a malware scanner or a multi-tenant storage design.
+
+Current limits to resolve before hosting: authentication/authorization, TLS and trusted proxy rules, CSRF and abuse limits, filesystem lifecycle/reconciliation, quotas across hosts, secret rotation, and a documented backup/restore procedure. The 19-input CSV reservation is a local capacity bound, not a per-user quota. No public-hosting or production security claim is made.
+
+Useful checks on a fresh clone are `go test ./...`, `go vet ./...`, isolated integration tests, and inspecting `docker compose ps` to confirm published ports show `127.0.0.1`. The [development guide](development.md) explains setup and the [architecture guide](architecture.md) explains durability and recovery guarantees.

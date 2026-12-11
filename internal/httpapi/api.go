@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/6kCraze/cloudforge/internal/csvjobs"
 	"github.com/6kCraze/cloudforge/internal/images"
 	"github.com/6kCraze/cloudforge/internal/jobs"
 	"github.com/google/uuid"
@@ -16,6 +17,7 @@ import (
 type JobService interface {
 	Create(context.Context, jobs.CreateInput) (jobs.Job, error)
 	Get(context.Context, string) (jobs.Job, error)
+	ListAttempts(context.Context, string) ([]jobs.Attempt, error)
 }
 
 type ReadinessChecker interface {
@@ -30,11 +32,14 @@ type API struct {
 	imageJobs  ThumbnailCreator
 	batches    jobs.BatchStore
 	processing jobs.ProcessingBatchStore
+	csv        *csvjobs.Store
 }
 
 func New(jobService JobService, db ReadinessChecker, logger *slog.Logger) *API {
 	return &API{jobs: jobService, db: db, logger: logger}
 }
+
+func (a *API) WithCSV(store *csvjobs.Store) *API { a.csv = store; return a }
 
 func (a *API) Handler() http.Handler {
 	mux := http.NewServeMux()
@@ -42,6 +47,12 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /readyz", a.ready)
 	mux.HandleFunc("POST /v1/jobs", a.createJob)
 	mux.HandleFunc("GET /v1/jobs/{id}", a.getJob)
+	mux.HandleFunc("GET /v1/jobs/{id}/attempts", a.getJobAttempts)
+	if a.csv != nil {
+		mux.HandleFunc("POST /v1/csv-jobs", a.createCSVJob)
+		mux.HandleFunc("GET /v1/jobs/{id}/csv/{kind}", a.downloadCSVOutput)
+		mux.HandleFunc("GET /csv", a.csvStudio)
+	}
 	if a.images != nil {
 		mux.HandleFunc("GET /{$}", a.browserApp)
 		mux.Handle("GET /assets/", browserAssets())
@@ -123,6 +134,29 @@ func (a *API) getJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, job)
+}
+
+func (a *API) getJobAttempts(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	u, err := uuid.Parse(id)
+	if err != nil || u.String() != id {
+		writeError(w, http.StatusBadRequest, "invalid_job_id", "job ID must be a canonical UUID", "id")
+		return
+	}
+	if _, err := a.jobs.Get(r.Context(), id); errors.Is(err, jobs.ErrNotFound) {
+		writeError(w, http.StatusNotFound, "job_not_found", "job was not found", "")
+		return
+	} else if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "unable to retrieve job", "")
+		return
+	}
+	attempts, err := a.jobs.ListAttempts(r.Context(), id)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "unable to retrieve attempts", "")
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, map[string]any{"job_id": id, "attempts": attempts})
 }
 
 type errorEnvelope struct {

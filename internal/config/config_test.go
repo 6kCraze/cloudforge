@@ -58,11 +58,26 @@ func TestLoadDefaultsToDevelopment(t *testing.T) {
 	if got.HTTPPort != 8080 {
 		t.Fatalf("HTTPPort = %d, want 8080", got.HTTPPort)
 	}
+	if got.HTTPBindHost != "127.0.0.1" {
+		t.Fatalf("HTTPBindHost = %q, want loopback", got.HTTPBindHost)
+	}
 	if got.WorkerBackoffMin != 250*time.Millisecond || got.WorkerBackoffMax != 5*time.Second {
 		t.Fatalf("worker backoff defaults = %s/%s", got.WorkerBackoffMin, got.WorkerBackoffMax)
 	}
 	if got.DispatcherPollInterval != 500*time.Millisecond || got.DispatcherConfirmTimeout != 5*time.Second {
 		t.Fatalf("dispatcher defaults = %s/%s", got.DispatcherPollInterval, got.DispatcherConfirmTimeout)
+	}
+}
+
+func TestHTTPBindHostRequiresIPAddress(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://example")
+	t.Setenv("HTTP_BIND_HOST", "public.example")
+	if _, err := Load(); err == nil {
+		t.Fatal("hostname accepted as HTTP bind host")
+	}
+	t.Setenv("HTTP_BIND_HOST", "0.0.0.0")
+	if cfg, err := Load(); err != nil || cfg.HTTPBindHost != "0.0.0.0" {
+		t.Fatalf("explicit wildcard bind rejected: %v", err)
 	}
 }
 

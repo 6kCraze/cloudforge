@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/6kCraze/cloudforge/internal/config"
+	"github.com/6kCraze/cloudforge/internal/csvjobs"
 	"github.com/6kCraze/cloudforge/internal/database"
 	"github.com/6kCraze/cloudforge/internal/httpapi"
 	"github.com/6kCraze/cloudforge/internal/images"
@@ -48,8 +50,14 @@ func run(logger *slog.Logger) error {
 	}
 	defer storage.Close()
 	api := httpapi.NewWithImages(jobs.NewService(store), pool, logger, storage)
+	csvStore, err := csvjobs.Open(cfg.StorageRoot, pool)
+	if err != nil {
+		return fmt.Errorf("open CSV storage: %w", err)
+	}
+	defer csvStore.Close()
+	api.WithCSV(csvStore)
 	server := &http.Server{
-		Addr:              fmt.Sprintf(":%d", cfg.HTTPPort),
+		Addr:              net.JoinHostPort(cfg.HTTPBindHost, fmt.Sprint(cfg.HTTPPort)),
 		Handler:           api.Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,

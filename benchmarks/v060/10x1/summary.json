@@ -1,0 +1,61 @@
+{
+  "run_id": "0679cc9e-73ce-4929-9454-8dee62b182f4",
+  "status": "completed",
+  "expected": 10,
+  "mapped": 10,
+  "succeeded": 10,
+  "failed": 0,
+  "pending": 0,
+  "missing": 0,
+  "retried_jobs": 0,
+  "window_ms": 1104.4413,
+  "successful_jobs_per_second": 9.054351734220733,
+  "batch_completion_ms": 1104.4413,
+  "job_latency": {
+    "n": 10,
+    "median_ms": 470.29200000000003,
+    "p95_ms": 541.75
+  },
+  "attempt_duration": {
+    "n": 10,
+    "median_ms": 19.7865,
+    "p95_ms": 25.571
+  },
+  "missing_or_invalid_terminal_job_timestamps": 0,
+  "missing_or_invalid_terminal_attempt_timestamps": 0,
+  "valid_for_worker_scaling": true,
+  "process_resources": [
+    {
+      "service": "dispatcher",
+      "pid": 24680,
+      "samples": 7,
+      "observed_cpu_seconds": 0,
+      "sampled_max_working_set_bytes": 56139776,
+      "os_peak_working_set_bytes": 56139776
+    },
+    {
+      "service": "bench-0679cc9e-73ce-4929-9454-8dee62b182f4-1",
+      "pid": 29236,
+      "samples": 7,
+      "observed_cpu_seconds": 0.140625,
+      "sampled_max_working_set_bytes": 61886464,
+      "os_peak_working_set_bytes": 61886464
+    },
+    {
+      "service": "api",
+      "pid": 32500,
+      "samples": 7,
+      "observed_cpu_seconds": 0.03125,
+      "sampled_max_working_set_bytes": 61595648,
+      "os_peak_working_set_bytes": 61595648
+    }
+  ],
+  "limitations": [
+    "Median averages the two middle observations; p95 is nearest rank ceil(0.95*n). Small sample tails are unstable.",
+    "Job latency includes queueing and retries; attempt duration is not pure CPU time.",
+    "Window starts immediately before first upload and ends at terminal observation or abort; partial/failed/timed-out evidence is retained.",
+    "Resource CPU is the difference between first/last cumulative process samples; startup and post-observation CPU can be missed.",
+    "Sampled memory maxima and OS process-lifetime peak working sets differ. No container, WSL, GPU or total-system consumption is measured.",
+    "One local API, dispatcher and shared broker/disk can limit scaling; this is not a worker-only throughput benchmark."
+  ]
+}
