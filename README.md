@@ -2,7 +2,7 @@
 
 A local distributed job processor built with Go, PostgreSQL and RabbitMQ. Its image Studio handles resumable batches of up to 25 JPEG or PNG files for thumbnails, resizing and conversion. A second, bounded CSV workflow validates required fields and produces downloadable normalized rows and error reports. Both workloads use durable jobs, transactional messaging, concurrent workers, leases, bounded retries and attempt-fenced outputs.
 
-[Run locally](#quick-start-windows) Â· [Architecture](docs/architecture.md) Â· [Batch API](docs/processing-studio-batches.md) Â· [CSV workflow](docs/csv-validation.md) Â· [Evidence matrix](docs/evidence-matrix.md) Â· [Security scope](docs/security-boundaries.md) Â· [Engineering history](docs/engineering-history.md)
+[Run locally](#quick-start-windows) · [Architecture](docs/architecture.md) · [Batch API](docs/processing-studio-batches.md) · [CSV workflow](docs/csv-validation.md) · [Evidence matrix](docs/evidence-matrix.md) · [Security scope](docs/security-boundaries.md) · [Engineering history](docs/engineering-history.md)
 
 ![Processing Studio after resuming and finishing an actual two-image conversion batch](docs/images/studio.jpg)
 
@@ -37,8 +37,8 @@ First setup generates local credentials and applies migrations. For an existing 
 
 | Operation | Output |
 | --- | --- |
-| Thumbnail | PNG fitting within 320 Ã— 320, no upscaling |
-| Resize | PNG or JPEG fitting within chosen dimensions of up to 1024 Ã— 1024 |
+| Thumbnail | PNG fitting within 320 × 320, no upscaling |
+| Resize | PNG or JPEG fitting within chosen dimensions of up to 1024 × 1024 |
 | Convert | PNG or JPEG, preserving source dimensions up to 2 MP and 2048 px per side |
 
 Input limit: 5 MiB per file. Storage admission has a conservative 256 MiB budget, including retained inputs and attempt allowances, so not every possible 25-file batch fits. JPEG quality and the background for transparent pixels are configurable. Details and error boundaries are in the [image operations guide](docs/processing-studio-image-operations.md).
